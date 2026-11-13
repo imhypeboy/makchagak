@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.5
+          channel: stable
+          cache: true
+
+      # 빠르게 실패를 확인할 수 있는 검사부터 돌린다.
+      - name: 의존성 설치
+        run: |
+          flutter pub get
+          (cd packages/makcha_engine && dart pub get)
+          (cd server && dart pub get)
+
+      - name: 정적 분석
+        run: |
+          flutter analyze
+          (cd packages/makcha_engine && dart analyze)
+          (cd server && dart analyze)
+
+      - name: 계산 엔진 단위 테스트
+        run: cd packages/makcha_engine && dart test
+
+      - name: API 서버 테스트
+        run: cd server && dart test
+
+      - name: 앱 핵심 흐름 테스트
+        run: flutter test
+
+      - name: 웹 빌드
+        run: flutter build web --release

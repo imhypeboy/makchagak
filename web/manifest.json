@@ -1,0 +1,36 @@
+{
+    "name": "막차각",
+    "short_name": "막차각",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#0D0E11",
+    "theme_color": "#0D0E11",
+    "description": "오늘 밤 내 집까지 막차·할증 택시비 3초 계산기",
+    "lang": "ko",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

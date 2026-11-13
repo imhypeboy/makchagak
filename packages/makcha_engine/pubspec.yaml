@@ -1,0 +1,11 @@
+name: makcha_engine
+description: 막차각 계산 엔진. Flutter 앱과 백엔드 API 서버가 같은 로직을 공유한다.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
