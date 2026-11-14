@@ -101,10 +101,9 @@ class _Body extends StatelessWidget {
                 const Hairline(),
               ],
               _Row(
-                title: missed
-                    ? '막차 탑승 · ${hhmm(plan.lastTrainAt)} 출발 종료'
-                    : '막차 탑승 · ${hhmm(plan.lastTrainAt)} 출발',
-                subtitle: missed ? '오늘은 끊겼어요' : '${won(plan.savings)} 절약',
+                title:
+                    '${plan.timetableDate == null ? '예상 막차' : '막차 탑승'} · ${hhmm(plan.lastTrainAt)} 출발${missed ? ' 종료' : ''}',
+                subtitle: missed ? '출발 시각이 지났어요' : '${won(plan.savings)} 절약',
                 amount: won(plan.transitFare),
                 strongTitle: true,
               ),

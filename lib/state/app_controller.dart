@@ -121,6 +121,7 @@ class AppController extends ChangeNotifier {
   /// 오늘 밤 잠금화면 자동 방어가 실제로 걸려 있는지.
   bool defenseArmedFor(NightPlan plan) =>
       native.supportsAlarms &&
+      plan.timetableDate != null &&
       autoDefense &&
       defenseDays.contains(plan.serviceDate.weekday);
 
@@ -209,6 +210,7 @@ class AppController extends ChangeNotifier {
       } on PlanException {
         continue;
       }
+      if (plan.timetableDate == null) continue;
       final imminentAt = plan.wakeDeadlineAt.subtract(NightPlan.imminentWindow);
       var triggerAt = serviceDate.add(defenseTrigger);
       if (!triggerAt.isBefore(imminentAt)) {

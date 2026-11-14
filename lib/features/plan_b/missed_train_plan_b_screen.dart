@@ -41,11 +41,19 @@ class MissedTrainPlanBScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _openTransitDirections(BuildContext context) async {
+    final opened = await AppScope.of(
+      context,
+    ).share.openTransitDirections(plan.origin, plan.destination);
+    if (!opened && context.mounted) {
+      showAppSnack(context, '카카오맵에서 출발역과 도착역을 직접 검색해주세요');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
     final percent = plan.taxiPercentAt(now);
-    final alternatives = plan.alternativesAt(now);
 
     return ScreenScaffold(
       header: ScreenHeader(
@@ -82,7 +90,9 @@ class MissedTrainPlanBScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const StatusBadge('막차 종료'),
+                    StatusBadge(
+                      plan.timetableDate == null ? '예상 시각 경과' : '막차 종료',
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       '${hhmm(now)} 기준',
@@ -94,7 +104,9 @@ class MissedTrainPlanBScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '${plan.destination.name}행 열차가 모두 끊겼어요',
+                  plan.timetableDate == null
+                      ? '${plan.destination.name}행 예상 막차 시간이 지났어요'
+                      : '${plan.destination.name}행 막차 시간이 지났어요',
                   style: AppText.headline,
                 ),
                 const SizedBox(height: 8),
@@ -116,13 +128,20 @@ class MissedTrainPlanBScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.gap),
           AppCard(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var i = 0; i < alternatives.length; i++) ...[
-                  if (i > 0) const Hairline(),
-                  _AlternativeRow(alternative: alternatives[i]),
-                ],
+                const Text('심야 대중교통', style: AppText.sectionTitle),
+                const SizedBox(height: 8),
+                const Text(
+                  '심야버스 운행 여부와 첫차 시간은 지도에서 확인하세요.',
+                  style: AppText.caption,
+                ),
+                const SizedBox(height: 12),
+                SecondaryCta(
+                  label: '카카오맵에서 대중교통 확인',
+                  onPressed: () => _openTransitDirections(context),
+                ),
               ],
             ),
           ),
@@ -140,65 +159,6 @@ class MissedTrainPlanBScreen extends StatelessWidget {
           SecondaryCta(
             label: '택시 호출 앱 바로 열기',
             onPressed: () => _openTaxi(context),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AlternativeRow extends StatelessWidget {
-  const _AlternativeRow({required this.alternative});
-
-  final NightAlternative alternative;
-
-  @override
-  Widget build(BuildContext context) {
-    final savings = alternative.savings;
-    final minutes = alternative.durationMinutes;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (savings != null || minutes != null) ...[
-            Row(
-              children: [
-                if (savings != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.pill,
-                      borderRadius: BorderRadius.circular(AppRadius.badge),
-                    ),
-                    child: Text(
-                      '${won(savings)} 절약',
-                      softWrap: false,
-                      style: AppText.badge.copyWith(
-                        fontSize: 12,
-                        color: AppColors.cream,
-                      ),
-                    ),
-                  ),
-                if (savings != null && minutes != null)
-                  const SizedBox(width: 8),
-                if (minutes != null)
-                  Text('약 $minutes분 소요', style: AppText.caption),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ],
-          Text(alternative.title, style: AppText.sectionTitle),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(child: Text(alternative.detail, style: AppText.caption)),
-              const SizedBox(width: 12),
-              Figure(won(alternative.fare), style: AppText.figure(size: 18)),
-            ],
           ),
         ],
       ),

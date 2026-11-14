@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:makcha_engine/makcha_engine.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -12,6 +13,8 @@ abstract class ShareService {
 
   /// 택시 호출 앱을 연다. 하나도 못 열면 false.
   Future<bool> openTaxiApp();
+
+  Future<bool> openTransitDirections(Station origin, Station destination);
 }
 
 class PlatformShareService implements ShareService {
@@ -21,6 +24,31 @@ class PlatformShareService implements ShareService {
   static final _taxiStorePage = Uri.parse(
     'https://play.google.com/store/apps/details?id=com.kakao.taxi',
   );
+
+  @override
+  Future<bool> openTransitDirections(
+    Station origin,
+    Station destination,
+  ) async {
+    String point(Station station) =>
+        '${station.name},${station.lat},${station.lng}';
+    final url = Uri(
+      scheme: 'https',
+      host: 'map.kakao.com',
+      pathSegments: [
+        'link',
+        'by',
+        'traffic',
+        point(origin),
+        point(destination),
+      ],
+    );
+    try {
+      return await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
   Future<ShareOutcome> shareText(String text) async {

@@ -5,6 +5,7 @@ import 'package:makchagak/platform/location_service.dart';
 import 'package:makchagak/platform/native_bridge.dart';
 import 'package:makchagak/platform/share_service.dart';
 import 'package:makchagak/state/app_controller.dart';
+import 'package:makcha_engine/makcha_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeNative implements NativeBridge {
@@ -21,6 +22,9 @@ class FakeNative implements NativeBridge {
 
   @override
   Future<bool> ensureNotificationPermission() async => true;
+
+  @override
+  Future<bool> openExactAlarmSettings() async => false;
 
   @override
   Future<String?> takeLaunchAction() async => launchAction;
@@ -40,6 +44,7 @@ class FakeShare implements ShareService {
   final shared = <String>[];
   ShareOutcome outcome = ShareOutcome.shared;
   int taxiOpens = 0;
+  final transitRoutes = <(String, String)>[];
 
   @override
   Future<ShareOutcome> shareText(String text) async {
@@ -52,10 +57,19 @@ class FakeShare implements ShareService {
     taxiOpens++;
     return true;
   }
+
+  @override
+  Future<bool> openTransitDirections(
+    Station origin,
+    Station destination,
+  ) async {
+    transitRoutes.add((origin.id, destination.id));
+    return true;
+  }
 }
 
-/// 2026-11-13(금) 23:28 — 기획서 예시 화면과 같은 시각.
-final fridayNight = DateTime(2026, 11, 13, 23, 28);
+/// 2026-11-13(금) 22:43 — 강남 → 수원 출발 임박 시각.
+final fridayNight = DateTime(2026, 11, 13, 22, 43);
 
 class Harness {
   Harness(this.controller, this.native, this.location, this.share);
@@ -125,15 +139,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('지금 자리에서 일어나세요 (도보 12분 소요)'), findsOneWidget);
-    expect(find.text('23:42'), findsOneWidget);
-    expect(find.text('14분 남음'), findsOneWidget);
-    expect(find.text('막차 23:54 (환승 포함) · 10분 전 진동 알림 예약됨'), findsOneWidget);
+    expect(find.text('22:57'), findsOneWidget);
+    expect(find.text('15분 남음'), findsOneWidget);
+    expect(find.text('막차 23:09 (환승 포함) · 10분 전 진동 알림 예약됨'), findsOneWidget);
     expect(find.text('1,500원'), findsOneWidget);
     expect(find.text('할증 40%'), findsOneWidget);
     expect(find.text('38,600원'), findsOneWidget);
     expect(find.text('🍗 치킨에 맥주까지 (37,100원) 절약'), findsOneWidget);
     expect(find.text('🏠 도착지: 수원역'), findsOneWidget);
-    expect(find.text('강남역 2번 출구 방향 · 금·토 22:30 자동 방어 켜짐'), findsOneWidget);
+    expect(find.text('강남역 2번 출구 방향 · 금·토 자동 방어 켜짐'), findsOneWidget);
 
     // 앱을 다시 켜도(같은 저장소, 새 컨트롤러) 도착지가 남아 있다.
     final prefs = await SharedPreferences.getInstance();
@@ -150,7 +164,7 @@ void main() {
   });
 
   testWidgets('출발 상권은 카드 1회 탭으로 확인 버튼 없이 바로 바뀐다', (tester) async {
-    // 홍대입구역 → 수원역 막차(23:25 추정)가 남아 있는 시각으로 맞춘다.
+    // 홍대입구역 → 수원역 막차가 남아 있는 시각으로 맞춘다.
     final harness = await pumpApp(
       tester,
       stored: gangnamToSuwon,
@@ -161,7 +175,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('출발 상권 선택'), findsOneWidget);
     expect(find.text('역을 누르면 바로 적용됩니다'), findsOneWidget);
-    expect(find.text('2호선 · 공항철도'), findsOneWidget);
+    expect(find.text('2호선 · 공항철도 · 경의중앙선'), findsOneWidget);
 
     await tester.tap(find.text('홍대입구역'));
     await tester.pumpAndSettle();
@@ -204,7 +218,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(harness.share.shared, [
-      '[막차각] 나 수원역 가는 막차(23:54) 타려고 강남역에서 지금 먼저 일어날게! '
+      '[막차각] 나 수원역 가는 막차(23:09) 타려고 강남역에서 지금 먼저 일어날게! '
           '놓치면 택시비 38,600원이라 먼저 출발함 🏃',
     ]);
   });
@@ -220,7 +234,11 @@ void main() {
   });
 
   testWidgets('할증 비교 화면은 구간별 요금과 현재 구간을 보여준다', (tester) async {
-    await pumpApp(tester, stored: gangnamToSuwon);
+    await pumpApp(
+      tester,
+      stored: gangnamToSuwon,
+      now: DateTime(2026, 11, 13, 23, 1),
+    );
 
     await tester.tap(find.text('23시 택시 할증 구간 미리보기'));
     await tester.pumpAndSettle();
@@ -234,7 +252,7 @@ void main() {
     expect(find.text('23:00 – 02:00'), findsOneWidget);
     expect(find.text('집중 할증 40% 구간'), findsOneWidget);
     expect(find.text('38,600원'), findsOneWidget);
-    expect(find.text('막차 탑승 · 23:54 출발'), findsOneWidget);
+    expect(find.text('막차 탑승 · 23:09 출발'), findsOneWidget);
     expect(find.text('37,100원 절약'), findsOneWidget);
     expect(find.text('02:00 – 04:00'), findsNothing);
 
@@ -254,19 +272,17 @@ void main() {
     expect(find.text('강남역 출발'), findsOneWidget);
     expect(find.text('막차 종료'), findsOneWidget);
     expect(find.text('00:18 기준'), findsOneWidget);
-    expect(find.text('수원역행 열차가 모두 끊겼어요'), findsOneWidget);
-    // 실제 요금으로는 N61 환승이 택시와 400원 차이라 절약 배지가 없다.
-    expect(find.textContaining('원 절약'), findsNothing);
-    expect(find.text('약 42분 소요'), findsOneWidget);
-    expect(find.text('심야버스 N61번 → 사당역 환승 후 택시'), findsOneWidget);
-    expect(find.text('강남역 2번 출구 앞 · 6분 뒤 도착'), findsOneWidget);
-    expect(find.text('38,200원'), findsOneWidget);
-    expect(find.text('심야 광역버스 M5422번 막차'), findsOneWidget);
-    expect(find.text('2,800원'), findsOneWidget);
+    expect(find.text('수원역행 막차 시간이 지났어요'), findsOneWidget);
+    expect(find.text('심야버스 운행 여부와 첫차 시간은 지도에서 확인하세요.'), findsOneWidget);
+    expect(find.textContaining('M5422'), findsNothing);
+    expect(find.textContaining('N61'), findsNothing);
+    await tester.tap(find.text('카카오맵에서 대중교통 확인'));
+    await tester.pumpAndSettle();
+    expect(harness.share.transitRoutes, [('gangnam', 'suwon')]);
 
     await tester.tap(find.text('카톡으로 귀가 경로 공유하기'));
     await tester.pumpAndSettle();
-    expect(harness.share.shared.single, contains('심야 광역버스 M5422번 막차'));
+    expect(harness.share.shared.single, contains('택시 예상 요금은 38,600원'));
 
     await tester.tap(find.text('택시 호출 앱 바로 열기'));
     await tester.pumpAndSettle();
@@ -276,7 +292,7 @@ void main() {
     await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(find.text('막차각'), findsOneWidget);
-    expect(find.text('수원역행 막차가 끊겼어요'), findsOneWidget);
+    expect(find.text('수원역행 막차 시간이 지났어요'), findsOneWidget);
     expect(find.text('카톡으로 먼저 간다고 알리기'), findsNothing);
 
     await tester.tap(find.text('심야 귀가 플랜 B 보기'));
@@ -292,24 +308,24 @@ void main() {
     );
 
     expect(find.text('이 시각엔 자리에서 일어나세요 (도보 12분 소요)'), findsOneWidget);
-    expect(find.text('2시간 42분 남음'), findsOneWidget);
+    expect(find.text('1시간 58분 남음'), findsOneWidget);
 
-    harness.controller.now.value = DateTime(2026, 11, 13, 23, 41, 30);
+    harness.controller.now.value = DateTime(2026, 11, 13, 22, 57);
     await tester.pumpAndSettle();
     expect(find.text('지금 자리에서 일어나세요 (도보 12분 소요)'), findsOneWidget);
     expect(find.text('30초 남음'), findsOneWidget);
 
-    harness.controller.now.value = DateTime(2026, 11, 13, 23, 46);
+    harness.controller.now.value = DateTime(2026, 11, 13, 23, 2);
     await tester.pumpAndSettle();
     expect(find.text('지금 바로 강남역 2번 출구로 뛰세요'), findsOneWidget);
-    expect(find.text('23:54'), findsOneWidget);
+    expect(find.text('23:09'), findsOneWidget);
     expect(find.text('출발 8분 전'), findsOneWidget);
   });
 
   testWidgets('자동 방어를 지원하지 않는 환경(웹)에서는 알림 예약 문구를 띄우지 않는다', (tester) async {
     await pumpApp(tester, stored: gangnamToSuwon, supportsAlarms: false);
 
-    expect(find.text('막차 23:54 (환승 포함)'), findsOneWidget);
+    expect(find.text('막차 23:09 (환승 포함)'), findsOneWidget);
     expect(find.text('강남역 2번 출구 방향'), findsOneWidget);
     expect(find.textContaining('자동 방어 켜짐'), findsNothing);
   });
@@ -325,6 +341,18 @@ void main() {
   });
 
   group('잠금화면 자동 방어 예약', () {
+    testWidgets('예상 막차 경로는 추정임을 표시하고 알람을 예약하지 않는다', (tester) async {
+      final harness = await pumpApp(
+        tester,
+        stored: const {'originId': 'gangnam', 'destinationId': 'gwanggyo'},
+        now: DateTime(2026, 11, 13, 21),
+      );
+      expect(find.textContaining('예상 막차'), findsOneWidget);
+      expect(find.text('이 경로는 막차 알림을 예약할 수 없어요'), findsOneWidget);
+      expect(find.textContaining('자동 방어 켜짐'), findsNothing);
+      expect(harness.controller.buildSchedule(fridayNight), isEmpty);
+    });
+
     testWidgets('금·토 밤의 알람 시각과 문구를 네이티브로 넘긴다', (tester) async {
       final harness = await pumpApp(tester, stored: gangnamToSuwon);
       final nights = harness.controller.buildSchedule(fridayNight);
@@ -333,25 +361,25 @@ void main() {
       final friday = nights.first;
       expect(
         friday['triggerAt'],
-        DateTime(2026, 11, 13, 22, 30).millisecondsSinceEpoch,
+        DateTime(2026, 11, 13, 21, 57, 30).millisecondsSinceEpoch,
       );
       expect(
         friday['imminentAt'],
-        DateTime(2026, 11, 13, 23, 12).millisecondsSinceEpoch,
+        DateTime(2026, 11, 13, 22, 27, 30).millisecondsSinceEpoch,
       );
       expect(
         friday['wakeAt'],
-        DateTime(2026, 11, 13, 23, 42).millisecondsSinceEpoch,
+        DateTime(2026, 11, 13, 22, 57, 30).millisecondsSinceEpoch,
       );
       expect(
         friday['lastTrainAt'],
-        DateTime(2026, 11, 13, 23, 54).millisecondsSinceEpoch,
+        DateTime(2026, 11, 13, 23, 9, 30).millisecondsSinceEpoch,
       );
       expect(
         friday['vibrateAt'],
-        DateTime(2026, 11, 13, 23, 32).millisecondsSinceEpoch,
+        DateTime(2026, 11, 13, 22, 47, 30).millisecondsSinceEpoch,
       );
-      expect(friday['wakeLabel'], '23:42');
+      expect(friday['wakeLabel'], '22:57');
       expect(friday['exitLabel'], '강남역 2번 출구');
       expect(friday['savingsLabel'], '37,100원');
       expect(friday['taxiFareLabel'], '38,600원');

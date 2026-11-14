@@ -1,10 +1,14 @@
 package com.makchagak.makchagak
 
 import android.Manifest
+import android.app.AlarmManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.net.Uri
+import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
@@ -20,6 +24,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var pendingAction: String? = null
+    private var returningFromAlarmSettings = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,6 +42,7 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "ensureNotificationPermission" -> result.success(ensureNotificationPermission())
+                    "openExactAlarmSettings" -> result.success(openExactAlarmSettings())
                     "takeLaunchAction" -> {
                         result.success(pendingAction)
                         pendingAction = null
@@ -44,6 +50,31 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (returningFromAlarmSettings) {
+            returningFromAlarmSettings = false
+            NightAlarmScheduler.rescheduleFromStorage(applicationContext)
+        }
+    }
+
+    private fun openExactAlarmSettings(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val alarms = getSystemService(AlarmManager::class.java) ?: return false
+        if (alarms.canScheduleExactAlarms()) return false
+        return try {
+            val settings = Intent(
+                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                Uri.fromParts("package", packageName, null),
+            )
+            startActivity(settings)
+            returningFromAlarmSettings = true
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
         }
     }
 

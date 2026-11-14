@@ -2,7 +2,7 @@ import 'package:makchagak_server/api.dart';
 import 'package:test/test.dart';
 
 void main() {
-  final api = MakchaApi(now: () => DateTime(2026, 11, 13, 23, 28));
+  final api = MakchaApi(now: () => DateTime(2026, 11, 13, 22, 43));
 
   Map<String, Object?> body(ApiResponse response) =>
       response.body as Map<String, Object?>;
@@ -14,8 +14,9 @@ void main() {
     );
     expect(response.status, 200);
     final json = body(response);
-    expect(json['lastTrainAt'], '2026-11-13T23:54:00.000');
-    expect(json['wakeDeadlineAt'], '2026-11-13T23:42:00.000');
+    expect(json['lastTrainAt'], '2026-11-13T23:09:30.000');
+    expect(json['wakeDeadlineAt'], '2026-11-13T22:57:30.000');
+    expect(json['timetableDate'], '2026-09-01');
     expect(json['exitLabel'], '강남역 2번 출구');
     expect(json['transitFare'], 1500);
     expect(json['missedTaxiFare'], 38600);

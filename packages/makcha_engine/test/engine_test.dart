@@ -12,11 +12,12 @@ void main() {
     final now = DateTime(2026, 11, 13, 23, 28);
     final plan = gangnamSuwon(now);
 
-    test('막차 23:54, 도보 12분, 기상 마지노선 23:42', () {
-      expect(plan.lastTrainAt, DateTime(2026, 11, 13, 23, 54));
+    test('공식 막차 23:09:30과 도보 12분을 반영한다', () {
+      expect(plan.lastTrainAt, DateTime(2026, 11, 13, 23, 9, 30));
+      expect(plan.timetableDate, '2026-09-01');
       expect(plan.walkMinutes, 12);
-      expect(plan.wakeDeadlineAt, DateTime(2026, 11, 13, 23, 42));
-      expect(plan.vibrateAlertAt, DateTime(2026, 11, 13, 23, 32));
+      expect(plan.wakeDeadlineAt, DateTime(2026, 11, 13, 22, 57, 30));
+      expect(plan.vibrateAlertAt, DateTime(2026, 11, 13, 22, 47, 30));
       expect(plan.exitLabel, '강남역 2번 출구');
       expect(plan.viaTransfer, isTrue);
     });
@@ -56,22 +57,12 @@ void main() {
       expect(plan.missedTaxiFare, greaterThan(35400));
     });
 
-    test('00:18의 플랜 B: M5422 막차 2,800원이 먼저, N61 환승은 실제 요금 38,200원', () {
-      final alternatives = plan.alternativesAt(DateTime(2026, 11, 14, 0, 18));
-      expect(alternatives, hasLength(2));
-      expect(alternatives[0].title, '심야 광역버스 M5422번 막차');
-      expect(alternatives[0].fare, 2800);
-      expect(alternatives[1].title, '심야버스 N61번 → 사당역 환승 후 택시');
-      expect(alternatives[1].detail, '강남역 2번 출구 앞 · 6분 뒤 도착');
-      expect(alternatives[1].fare, 38200);
-      expect(alternatives[1].durationMinutes, 42);
-      // 지금 택시(38,600원)와 400원 차이라 절약 배지를 붙이지 않는다.
-      expect(alternatives[1].savings, isNull);
-    });
-
-    test('M5422 막차가 떠난 뒤에는 대안에서 빠진다', () {
-      final alternatives = plan.alternativesAt(DateTime(2026, 11, 14, 0, 40));
-      expect(alternatives.map((a) => a.title), ['심야버스 N61번 → 사당역 환승 후 택시']);
+    test('플랜 B는 현재 시각의 택시 예상 요금을 반환한다', () {
+      final peak = plan.alternativesAt(DateTime(2026, 11, 14, 0, 18)).single;
+      final later = plan.alternativesAt(DateTime(2026, 11, 14, 2, 18)).single;
+      expect(peak.title, '택시');
+      expect(peak.fare, 38600);
+      expect(later.fare, 33600);
     });
   });
 
@@ -80,26 +71,29 @@ void main() {
 
     test('마지노선 30분 전까지는 여유', () {
       expect(
-        plan.phaseAt(DateTime(2026, 11, 13, 23, 11, 59)),
+        plan.phaseAt(DateTime(2026, 11, 13, 22, 27, 29)),
         PlanPhase.relaxed,
       );
     });
     test('30분 전부터 마지노선까지는 임박', () {
-      expect(plan.phaseAt(DateTime(2026, 11, 13, 23, 12)), PlanPhase.imminent);
       expect(
-        plan.phaseAt(DateTime(2026, 11, 13, 23, 41, 59)),
+        plan.phaseAt(DateTime(2026, 11, 13, 22, 27, 30)),
+        PlanPhase.imminent,
+      );
+      expect(
+        plan.phaseAt(DateTime(2026, 11, 13, 22, 57, 29)),
         PlanPhase.imminent,
       );
     });
     test('마지노선부터 막차 출발까지는 이동 골든타임', () {
-      expect(plan.phaseAt(DateTime(2026, 11, 13, 23, 42)), PlanPhase.golden);
       expect(
-        plan.phaseAt(DateTime(2026, 11, 13, 23, 53, 59)),
+        plan.phaseAt(DateTime(2026, 11, 13, 22, 57, 30)),
         PlanPhase.golden,
       );
+      expect(plan.phaseAt(DateTime(2026, 11, 13, 23, 9, 29)), PlanPhase.golden);
     });
     test('막차 출발 시각부터는 종료', () {
-      expect(plan.phaseAt(DateTime(2026, 11, 13, 23, 54)), PlanPhase.missed);
+      expect(plan.phaseAt(DateTime(2026, 11, 13, 23, 9, 30)), PlanPhase.missed);
     });
   });
 
@@ -119,6 +113,55 @@ void main() {
         DateTime(2026, 11, 14),
       );
     });
+  });
+
+  test('오목교 막차는 평일, 토요일, 평일 공휴일 환승을 구분한다', () {
+    NightPlan planOn(DateTime day) => engine.planForServiceDate(
+      originId: 'gangnam',
+      destinationId: 'taims-2522',
+      serviceDate: day,
+    );
+    final friday = planOn(DateTime(2026, 11, 13));
+    // 2호선 2508 → 영등포구청 → 5호선 5214 (익일 00:34:10).
+    expect(friday.lastTrainAt, DateTime(2026, 11, 13, 23, 53, 30));
+    expect(friday.viaTransfer, isTrue);
+    expect(
+      planOn(DateTime(2026, 11, 14)).lastTrainAt,
+      DateTime(2026, 11, 14, 23, 18),
+    );
+    expect(
+      planOn(DateTime(2026, 12, 25)).lastTrainAt,
+      DateTime(2026, 12, 25, 23, 18),
+    );
+  });
+
+  test('자정 이후 출발 시각을 해당 영업일에 포함한다', () {
+    final plan = engine.plan(
+      originId: 'gangnam',
+      destinationId: 'yangjae',
+      now: DateTime(2026, 11, 14, 0, 5),
+    );
+    expect(plan.lastTrainAt, DateTime(2026, 11, 14, 0, 33, 30));
+    expect(plan.serviceDate, DateTime(2026, 11, 13));
+  });
+
+  test('강남에서 역삼까지 자정 이후 마지막 직통편을 고른다', () {
+    final plan = engine.plan(
+      originId: 'gangnam',
+      destinationId: engine.search('역삼역').single.id,
+      now: DateTime(2026, 11, 14, 0, 10),
+    );
+    expect(plan.lastTrainAt, DateTime(2026, 11, 14, 0, 54, 30));
+    expect(plan.viaTransfer, isFalse);
+  });
+
+  test('시간표에 연결 없는 노선은 예상 시간으로 표시한다', () {
+    final plan = engine.plan(
+      originId: 'gangnam',
+      destinationId: 'gwanggyo',
+      now: DateTime(2026, 11, 13, 22),
+    );
+    expect(plan.timetableDate, isNull);
   });
 
   group('추정 경로', () {
@@ -260,6 +303,28 @@ void main() {
       expect(engine.search(' 수원역 ').map((s) => s.id), contains('suwon'));
       expect(engine.search('신분당').map((s) => s.id), contains('pangyo'));
       expect(engine.search('없는역이름'), isEmpty);
+    });
+    test('오목교역을 역명과 호선으로 찾고 도착역으로 쓸 수 있다', () {
+      final station = engine.search('오목교역').single;
+      expect(station.name, '오목교역');
+      expect(station.lines, ['5호선']);
+      expect(engine.search('오목교').single.id, station.id);
+      expect(engine.search('5호선'), contains(station));
+      final plan = engine.plan(
+        originId: 'gangnam',
+        destinationId: station.id,
+        now: DateTime(2026, 11, 13, 23, 28),
+      );
+      expect(plan.destination, station);
+    });
+    test('다른 위치의 신촌역은 유지하고 환승역은 하나로 검색한다', () {
+      expect(engine.search('신촌역').map((station) => station.lines), [
+        ['2호선'],
+        ['경의중앙선'],
+      ]);
+      final station = engine.search('김포공항역').single;
+      expect(station.lines, containsAll(['5호선', '9호선', '서해선']));
+      expect(engine.search('자양역').single.lines, ['7호선']);
     });
     test('역 id는 중복되지 않는다', () {
       final ids = engine.stations.map((s) => s.id).toList();

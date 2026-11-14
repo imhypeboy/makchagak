@@ -122,6 +122,7 @@ class NightPlan {
     required this.destination,
     required this.serviceDate,
     required this.lastTrainAt,
+    this.timetableDate,
     required this.walkMinutes,
     required this.exitNo,
     required this.viaTransfer,
@@ -139,6 +140,9 @@ class NightPlan {
   /// 영업일의 00:00.
   final DateTime serviceDate;
   final DateTime lastTrainAt;
+
+  /// 공식 운행시각표의 기준일. 추정 시각에는 값이 없다.
+  final String? timetableDate;
   final int walkMinutes;
   final int? exitNo;
   final bool viaTransfer;
@@ -206,6 +210,7 @@ class NightPlan {
     'destination': destination.toJson(),
     'serviceDate': serviceDate.toIso8601String(),
     'lastTrainAt': lastTrainAt.toIso8601String(),
+    'timetableDate': timetableDate,
     'wakeDeadlineAt': wakeDeadlineAt.toIso8601String(),
     'vibrateAlertAt': vibrateAlertAt.toIso8601String(),
     'walkMinutes': walkMinutes,

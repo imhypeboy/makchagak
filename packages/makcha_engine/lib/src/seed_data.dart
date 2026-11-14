@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'seoul_stations.dart';
 
 /// MVP 시드 데이터.
 ///
@@ -31,7 +32,7 @@ const seedStations = <Station>[
   Station(
     id: 'hongdae',
     name: '홍대입구역',
-    lines: ['2호선', '공항철도'],
+    lines: ['2호선', '공항철도', '경의중앙선'],
     lat: 37.5572,
     lng: 126.9245,
     hub: HubInfo(exitNo: 9, walkMinutes: 9),
@@ -320,7 +321,7 @@ const seedStations = <Station>[
   Station(
     id: 'sillim',
     name: '신림역',
-    lines: ['2호선'],
+    lines: ['2호선', '신림선'],
     lat: 37.4842,
     lng: 126.9297,
   ),
@@ -355,7 +356,7 @@ const seedStations = <Station>[
   Station(
     id: 'gimpoairport',
     name: '김포공항역',
-    lines: ['5호선', '9호선', '공항철도'],
+    lines: ['5호선', '9호선', '공항철도', '김포골드라인', '서해선'],
     lat: 37.5624,
     lng: 126.8011,
   ),
@@ -376,14 +377,14 @@ const seedStations = <Station>[
   Station(
     id: 'seoul',
     name: '서울역',
-    lines: ['1호선', '4호선', '공항철도', '경의중앙선'],
+    lines: ['1호선', '4호선', '공항철도', '경의중앙선', 'GTX-A'],
     lat: 37.5547,
     lng: 126.9707,
   ),
   Station(
     id: 'yeonsinnae',
     name: '연신내역',
-    lines: ['3호선', '6호선'],
+    lines: ['3호선', '6호선', 'GTX-A'],
     lat: 37.6190,
     lng: 126.9210,
   ),
@@ -482,14 +483,14 @@ const seedStations = <Station>[
   Station(
     id: 'cheongnyangni',
     name: '청량리역',
-    lines: ['1호선', '수인분당선', '경의중앙선'],
+    lines: ['1호선', '수인분당선', '경의중앙선', '경춘선'],
     lat: 37.5801,
     lng: 127.0470,
   ),
   Station(
     id: 'hoegi',
     name: '회기역',
-    lines: ['1호선', '경의중앙선'],
+    lines: ['1호선', '경의중앙선', '경춘선'],
     lat: 37.5894,
     lng: 127.0580,
   ),
@@ -557,4 +558,5 @@ const seedStations = <Station>[
     lat: 37.5049,
     lng: 127.0049,
   ),
+  ...additionalSeoulStations,
 ];

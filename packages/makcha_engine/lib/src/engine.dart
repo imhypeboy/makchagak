@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'metro_timetable.dart';
+import 'metro_timetable_data.dart' show metroTimetableDate;
 import 'models.dart';
 import 'seed_data.dart';
 
@@ -15,18 +17,10 @@ class PlanException implements Exception {
 
 /// 표본 데이터로 고정해 둔 경로. 값이 있으면 추정식보다 우선한다.
 class _CuratedRoute {
-  const _CuratedRoute({
-    required this.lastTrainMinute,
-    required this.distanceKm,
-    required this.transitFare,
-    required this.alternatives,
-  });
+  const _CuratedRoute({required this.distanceKm, required this.transitFare});
 
-  final int lastTrainMinute;
   final double distanceKm;
   final int transitFare;
-  final List<NightAlternative> Function(NightPlan plan, DateTime now)
-  alternatives;
 }
 
 class MakchaEngine {
@@ -55,11 +49,7 @@ class MakchaEngine {
   static const _seoulCenterLng = 126.9780;
   static const _seoulRadiusKm = 14.0;
 
-  static const _nightBusFare = 2500;
   static const _transitBaseFare = 1550;
-
-  /// 절약액이 이보다 작으면 대안으로서 의미가 없다고 본다.
-  static const _minMeaningfulSavings = 1000;
 
   /// (시작 분, 끝 분, 할증률). 분은 영업일 자정 기준.
   static const _bandDefs = [
@@ -69,12 +59,7 @@ class MakchaEngine {
   ];
 
   static final _curated = <String, _CuratedRoute>{
-    'gangnam>suwon': _CuratedRoute(
-      lastTrainMinute: 23 * 60 + 54,
-      distanceKm: 28.4,
-      transitFare: 1500,
-      alternatives: _gangnamSuwonAlternatives,
-    ),
+    'gangnam>suwon': _CuratedRoute(distanceKm: 28.4, transitFare: 1500),
   };
 
   List<Station> get hubs => [
@@ -148,11 +133,14 @@ class MakchaEngine {
 
     final day = DateTime(serviceDate.year, serviceDate.month, serviceDate.day);
     final curated = _curated['${origin.id}>${destination.id}'];
-    final viaTransfer = !origin.lines.any(destination.lines.contains);
+    final scheduled = scheduledLastTrain(origin.id, destination.id, day);
+    final viaTransfer = scheduled == null
+        ? !origin.lines.any(destination.lines.contains)
+        : scheduled.transfers > 0;
     final distanceKm = curated?.distanceKm ?? _routeKm(origin, destination);
-    final lastTrainMinute =
-        curated?.lastTrainMinute ??
-        _estimateLastTrainMinute(day, distanceKm, viaTransfer);
+    final lastTrainSeconds =
+        scheduled?.departureSeconds ??
+        _estimateLastTrainMinute(day, distanceKm, viaTransfer) * 60;
     // 시계외 할증은 서울에서 출발해 서울 밖으로 나갈 때만 붙는다.
     final outsideFraction =
         !outsideSeoulIds.contains(origin.id) &&
@@ -164,7 +152,8 @@ class MakchaEngine {
       origin: origin,
       destination: destination,
       serviceDate: day,
-      lastTrainAt: day.add(Duration(minutes: lastTrainMinute)),
+      lastTrainAt: day.add(Duration(seconds: lastTrainSeconds)),
+      timetableDate: scheduled == null ? null : metroTimetableDate,
       walkMinutes: origin.hub?.walkMinutes ?? 10,
       exitNo: origin.hub?.exitNo,
       viaTransfer: viaTransfer,
@@ -181,7 +170,7 @@ class MakchaEngine {
             fare: _taxiFare(distanceKm, percent, outsideFraction),
           ),
       ],
-      alternativesBuilder: curated?.alternatives ?? _genericAlternatives,
+      alternativesBuilder: _taxiAlternative,
     );
   }
 
@@ -253,94 +242,16 @@ class MakchaEngine {
     return (arrivalCutoff - travel).clamp(1320, originLast);
   }
 
-  static NightAlternative _firstTrain(NightPlan plan) => NightAlternative(
-    title: '첫차까지 기다렸다가 지하철',
-    detail: '05:30 전후 첫차 · ${plan.destination.name}까지',
-    fare: plan.transitFare,
-  );
-
-  static List<NightAlternative> _genericAlternatives(
+  static List<NightAlternative> _taxiAlternative(
     NightPlan plan,
     DateTime now,
-  ) {
-    final taxiNow = plan.taxiFareAt(now);
-    final percent = plan.taxiPercentAt(now);
-    // 심야버스로 절반쯤 간 뒤 남은 45%를 택시로 간다고 가정한다.
-    // 남은 구간은 경로의 뒤쪽이라 서울 밖 비율이 더 높다.
-    final relayFare =
-        _nightBusFare +
-        _taxiFare(
-          plan.distanceKm * 0.45,
-          percent,
-          math.min(1.0, plan.taxiOutsideFraction / 0.45),
-        );
-    final relaySavings = taxiNow - relayFare;
-    return [
-      if (relaySavings >= _minMeaningfulSavings)
-        NightAlternative(
-          title: '심야버스(N버스) → 중간 환승 후 택시',
-          detail: '${plan.origin.name} 인근 정류장 · 노선은 지도 앱에서 확인',
-          fare: relayFare,
-          savings: relaySavings,
-          durationMinutes: (plan.distanceKm * 2.2).round() + 15,
-        ),
-      _firstTrain(plan),
-    ];
-  }
-
-  static List<NightAlternative> _gangnamSuwonAlternatives(
-    NightPlan plan,
-    DateTime now,
-  ) {
-    const n61Anchor = 23 * 60 + 34;
-    const n61Headway = 25;
-    const n61End = 27 * 60 + 30;
-    const m5422Departure = 24 * 60 + 30;
-    const m5422Walk = 4;
-
-    final minute = plan.minuteOf(now);
-    final taxiNow = plan.taxiFareAt(now);
-    final percent = plan.taxiPercentAt(now);
-    final alternatives = <NightAlternative>[];
-
-    // 싼 대안을 먼저 보여준다.
-    if (minute + m5422Walk <= m5422Departure) {
-      alternatives.add(
-        const NightAlternative(
-          title: '심야 광역버스 M5422번 막차',
-          detail: '00:30 출발 · 도보 $m5422Walk분 거리',
-          fare: 2800,
-        ),
-      );
-    }
-    if (minute <= n61End) {
-      final waited = math.max(0, minute - n61Anchor);
-      final wait = (n61Headway - waited % n61Headway) % n61Headway;
-      // 사당역에서 내려 도착지까지 택시를 타는 구간의 실제 미터 요금.
-      final sadang = seedStations.firstWhere((s) => s.id == 'sadang');
-      final fare =
-          _nightBusFare +
-          _taxiFare(
-            _routeKm(sadang, plan.destination),
-            percent,
-            plan.taxiOutsideFraction > 0
-                ? _outsideFraction(sadang, plan.destination)
-                : 0.0,
-          );
-      final savings = taxiNow - fare;
-      alternatives.add(
-        NightAlternative(
-          title: '심야버스 N61번 → 사당역 환승 후 택시',
-          detail: '${plan.exitLabel} 앞 · ${wait == 0 ? '곧 도착' : '$wait분 뒤 도착'}',
-          fare: fare,
-          savings: savings >= _minMeaningfulSavings ? savings : null,
-          durationMinutes: 42,
-        ),
-      );
-    }
-    if (alternatives.isEmpty) return [_firstTrain(plan)];
-    return alternatives;
-  }
+  ) => [
+    NightAlternative(
+      title: '택시',
+      detail: '현재 시각 기준 예상 요금',
+      fare: plan.taxiFareAt(now),
+    ),
+  ];
 }
 
 /// 절약액을 누구나 바로 체감하는 생활 단위로 바꾼다.

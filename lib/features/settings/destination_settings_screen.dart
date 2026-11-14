@@ -60,7 +60,7 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
   String get _scheduleStatus {
     if (!_autoDefense) return '자동 방어가 꺼져 있어요';
     if (_days.isEmpty) return '요일을 하나 이상 골라주세요';
-    return '${daysLabel(_days, long: true)} 22:30 자동 실행 예약됨';
+    return '${daysLabel(_days, long: true)} 자동 실행';
   }
 
   @override
@@ -181,11 +181,26 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
                   padding: const EdgeInsets.only(right: 6),
                   child: Text(
                     supportsAlarms
-                        ? '설정한 요일 밤 22:30에 잠금화면 카운트다운이 자동으로 켜집니다'
-                        : '설정한 요일 밤 22:30에 잠금화면 카운트다운이 자동으로 켜집니다 · Android 앱에서 동작해요',
+                        ? '공식 시간표가 있는 경로의 잠금화면 카운트다운이 설정한 요일 밤에 켜집니다'
+                        : '공식 시간표가 있는 경로의 잠금화면 카운트다운은 Android 앱에서 동작해요',
                     style: AppText.captionMuted,
                   ),
                 ),
+                if (supportsAlarms && _autoDefense)
+                  TextButton(
+                    onPressed: () async {
+                      final opened = await AppScope.of(
+                        context,
+                      ).native.openExactAlarmSettings();
+                      if (!opened && context.mounted) {
+                        showAppSnack(
+                          context,
+                          '정확한 알람 권한 상태는 Android 설정에서 확인할 수 있어요',
+                        );
+                      }
+                    },
+                    child: const Text('정확한 알람 권한 확인'),
+                  ),
                 const SizedBox(height: 14),
                 Opacity(
                   opacity: _autoDefense ? 1 : 0.38,

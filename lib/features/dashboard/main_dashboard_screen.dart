@@ -158,7 +158,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
                             child: _DestinationCard(
                               plan: plan,
                               defenseLabel: controller.defenseArmedFor(plan)
-                                  ? '${daysLabel(controller.defenseDays)} 22:30 자동 방어 켜짐'
+                                  ? '${daysLabel(controller.defenseDays)} 자동 방어 켜짐'
                                   : null,
                               onChange: _openSettings,
                             ),
@@ -334,8 +334,10 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final phase = plan.phaseAt(now);
     final walk = '도보 ${plan.walkMinutes}분 소요';
+    final estimated = plan.timetableDate == null;
+    final trainLabel = estimated ? '예상 막차' : '막차';
     final lastTrain =
-        '막차 ${hhmm(plan.lastTrainAt)}${plan.viaTransfer ? ' (환승 포함)' : ''}';
+        '$trainLabel ${hhmm(plan.lastTrainAt)}${plan.viaTransfer ? ' (환승 포함)' : ''}';
 
     final String command;
     final DateTime heroTime;
@@ -358,13 +360,17 @@ class _HeroCard extends StatelessWidget {
       case PlanPhase.golden:
         command = '지금 바로 ${plan.exitLabel}로 뛰세요';
         heroTime = plan.lastTrainAt;
-        badge = '출발 ${remaining(plan.lastTrainAt.difference(now))} 전';
+        final departureLabel = estimated ? '예상 출발' : '출발';
+        badge =
+            '$departureLabel ${remaining(plan.lastTrainAt.difference(now))} 전';
         urgent = true;
         caption = '일어날 시각 ${hhmm(plan.wakeDeadlineAt)}이 지났어요 · $walk';
       case PlanPhase.missed:
-        command = '${plan.destination.name}행 막차가 끊겼어요';
+        command = estimated
+            ? '${plan.destination.name}행 예상 막차 시간이 지났어요'
+            : '${plan.destination.name}행 막차 시간이 지났어요';
         heroTime = plan.lastTrainAt;
-        badge = '막차 종료';
+        badge = estimated ? '예상 시각 경과' : '막차 종료';
         urgent = true;
         caption = '지금 택시 ${won(plan.taxiFareAt(now))} · 플랜 B에서 대안을 확인하세요';
     }
@@ -404,6 +410,10 @@ class _HeroCard extends StatelessWidget {
           SwapUp(
             child: Text(caption, key: ValueKey(phase), style: AppText.caption),
           ),
+          if (estimated) ...[
+            const SizedBox(height: 6),
+            const Text('이 경로는 막차 알림을 예약할 수 없어요', style: AppText.caption),
+          ],
         ],
       ),
     );

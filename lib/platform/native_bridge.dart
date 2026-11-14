@@ -22,6 +22,8 @@ abstract class NativeBridge {
   /// 알림 권한을 확인하고 필요하면 요청한다.
   Future<bool> ensureNotificationPermission();
 
+  Future<bool> openExactAlarmSettings() async => false;
+
   /// 앱을 띄운 알림 액션을 한 번만 꺼낸다.
   Future<String?> takeLaunchAction();
 
@@ -40,6 +42,9 @@ class NoopNativeBridge implements NativeBridge {
 
   @override
   Future<bool> ensureNotificationPermission() async => false;
+
+  @override
+  Future<bool> openExactAlarmSettings() async => false;
 
   @override
   Future<String?> takeLaunchAction() async => null;
@@ -80,6 +85,16 @@ class MethodChannelNativeBridge implements NativeBridge {
       return await _channel.invokeMethod<bool>(
             'ensureNotificationPermission',
           ) ??
+          false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> openExactAlarmSettings() async {
+    try {
+      return await _channel.invokeMethod<bool>('openExactAlarmSettings') ??
           false;
     } on PlatformException {
       return false;
