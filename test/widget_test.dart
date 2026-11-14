@@ -130,8 +130,8 @@ void main() {
     expect(find.text('막차 23:54 (환승 포함) · 10분 전 진동 알림 예약됨'), findsOneWidget);
     expect(find.text('1,500원'), findsOneWidget);
     expect(find.text('할증 40%'), findsOneWidget);
-    expect(find.text('24,500원'), findsOneWidget);
-    expect(find.text('🍗 치킨 한 마리 (23,000원) 절약'), findsOneWidget);
+    expect(find.text('38,600원'), findsOneWidget);
+    expect(find.text('🍗 치킨에 맥주까지 (37,100원) 절약'), findsOneWidget);
     expect(find.text('🏠 도착지: 수원역'), findsOneWidget);
     expect(find.text('강남역 2번 출구 방향 · 금·토 22:30 자동 방어 켜짐'), findsOneWidget);
 
@@ -146,7 +146,7 @@ void main() {
     );
     addTearDown(reopened.dispose);
     expect(reopened.destination?.name, '수원역');
-    expect(reopened.planAt(fridayNight)?.savings, 23000);
+    expect(reopened.planAt(fridayNight)?.savings, 37100);
   });
 
   testWidgets('출발 상권은 카드 1회 탭으로 확인 버튼 없이 바로 바뀐다', (tester) async {
@@ -205,7 +205,7 @@ void main() {
 
     expect(harness.share.shared, [
       '[막차각] 나 수원역 가는 막차(23:54) 타려고 강남역에서 지금 먼저 일어날게! '
-          '놓치면 택시비 24,500원이라 먼저 출발함 🏃',
+          '놓치면 택시비 38,600원이라 먼저 출발함 🏃',
     ]);
   });
 
@@ -229,13 +229,13 @@ void main() {
     expect(find.text('강남역 → 수원역 · 28.4km'), findsOneWidget);
     expect(find.text('22:00 – 23:00'), findsOneWidget);
     expect(find.text('심야 할증 20%'), findsOneWidget);
-    expect(find.text('21,200원'), findsOneWidget);
+    expect(find.text('33,600원'), findsOneWidget);
     expect(find.text('지금'), findsOneWidget);
     expect(find.text('23:00 – 02:00'), findsOneWidget);
     expect(find.text('집중 할증 40% 구간'), findsOneWidget);
-    expect(find.text('24,500원'), findsOneWidget);
+    expect(find.text('38,600원'), findsOneWidget);
     expect(find.text('막차 탑승 · 23:54 출발'), findsOneWidget);
-    expect(find.text('23,000원 절약'), findsOneWidget);
+    expect(find.text('37,100원 절약'), findsOneWidget);
     expect(find.text('02:00 – 04:00'), findsNothing);
 
     await tester.tap(find.text('확인'));
@@ -255,17 +255,18 @@ void main() {
     expect(find.text('막차 종료'), findsOneWidget);
     expect(find.text('00:18 기준'), findsOneWidget);
     expect(find.text('수원역행 열차가 모두 끊겼어요'), findsOneWidget);
-    expect(find.text('11,000원 절약'), findsOneWidget);
+    // 실제 요금으로는 N61 환승이 택시와 400원 차이라 절약 배지가 없다.
+    expect(find.textContaining('원 절약'), findsNothing);
     expect(find.text('약 42분 소요'), findsOneWidget);
     expect(find.text('심야버스 N61번 → 사당역 환승 후 택시'), findsOneWidget);
     expect(find.text('강남역 2번 출구 앞 · 6분 뒤 도착'), findsOneWidget);
-    expect(find.text('13,500원'), findsOneWidget);
+    expect(find.text('38,200원'), findsOneWidget);
     expect(find.text('심야 광역버스 M5422번 막차'), findsOneWidget);
     expect(find.text('2,800원'), findsOneWidget);
 
     await tester.tap(find.text('카톡으로 귀가 경로 공유하기'));
     await tester.pumpAndSettle();
-    expect(harness.share.shared.single, contains('심야버스 N61번'));
+    expect(harness.share.shared.single, contains('심야 광역버스 M5422번 막차'));
 
     await tester.tap(find.text('택시 호출 앱 바로 열기'));
     await tester.pumpAndSettle();
@@ -352,8 +353,8 @@ void main() {
       );
       expect(friday['wakeLabel'], '23:42');
       expect(friday['exitLabel'], '강남역 2번 출구');
-      expect(friday['savingsLabel'], '23,000원');
-      expect(friday['taxiFareLabel'], '24,500원');
+      expect(friday['savingsLabel'], '37,100원');
+      expect(friday['taxiFareLabel'], '38,600원');
     });
 
     testWidgets('설정을 저장하면 다시 예약하고, 끄면 전부 해제한다', (tester) async {

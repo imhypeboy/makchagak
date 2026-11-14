@@ -128,6 +128,7 @@ class NightPlan {
     required this.distanceKm,
     required this.transitFare,
     required this.dayTaxiFare,
+    required this.taxiOutsideFraction,
     required this.taxiBands,
     required this.alternativesBuilder,
   });
@@ -144,6 +145,9 @@ class NightPlan {
   final double distanceKm;
   final int transitFare;
   final int dayTaxiFare;
+
+  /// 전체 거리 중 서울 밖 구간의 비율(택시 시계외 할증 대상). 없으면 0.
+  final double taxiOutsideFraction;
   final List<TaxiBand> taxiBands;
   final List<NightAlternative> Function(NightPlan plan, DateTime now)
   alternativesBuilder;
@@ -211,6 +215,7 @@ class NightPlan {
     'distanceKm': distanceKm,
     'transitFare': transitFare,
     'dayTaxiFare': dayTaxiFare,
+    'taxiOutsideFraction': taxiOutsideFraction,
     'missedTaxiFare': missedTaxiFare,
     'missedTaxiPercent': missedTaxiPercent,
     'savings': savings,

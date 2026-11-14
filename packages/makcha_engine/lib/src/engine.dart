@@ -19,31 +19,47 @@ class _CuratedRoute {
     required this.lastTrainMinute,
     required this.distanceKm,
     required this.transitFare,
-    required this.bandFares,
     required this.alternatives,
   });
 
   final int lastTrainMinute;
   final double distanceKm;
   final int transitFare;
-  final Map<int, int> bandFares;
   final List<NightAlternative> Function(NightPlan plan, DateTime now)
   alternatives;
 }
 
 class MakchaEngine {
-  const MakchaEngine({this.stations = seedStations});
+  const MakchaEngine({
+    this.stations = seedStations,
+    this.outsideSeoulIds = seedOutsideSeoulIds,
+  });
 
   final List<Station> stations;
 
-  // ── 요금·시간 추정 계수 ─────────────────────────────────────────────
-  // 택시 요금 계수는 기획서 예시 경로(강남역→수원역 28.4km, 40% 할증 24,500원)에
-  // 맞춰 보정한 값이다. 실제 요금 API를 붙이면 이 계수를 다시 맞춘다.
-  static const _taxiBaseFare = 4800;
+  /// 서울 밖(경기·인천)에 있는 역 id. 택시 시계외 할증 판단에 쓴다.
+  final Set<String> outsideSeoulIds;
+
+  // ── 서울 중형택시 요금 체계 (2023-02-01 시행, 서울시 공고) ──────────────
+  // 기본요금 1.6km: 주간 4,800원 / 22~23시·02~04시 5,800원 / 23~02시 6,700원
+  // 거리요금 131m당: 주간 100원 / 20% 구간 120원 / 40% 구간 140원
+  // 시계외 할증 20%: 서울 경계를 넘은 구간에 더한다(심야와 합쳐 최대 60%).
+  // 정체 시 붙는 시간요금(30초당 100원)은 예측할 수 없어 넣지 않았다.
   static const _taxiBaseKm = 1.6;
-  static const _taxiPerKm = 474;
+  static const _taxiUnitMeters = 131;
+  static const _taxiBaseByPercent = {0: 4800, 20: 5800, 40: 6700};
+  static const _outsideSurchargePercent = 20;
+
+  // 시계외 구간 비율은 서울을 시청 중심 반경 14km 원으로 보고 추정한다.
+  static const _seoulCenterLat = 37.5665;
+  static const _seoulCenterLng = 126.9780;
+  static const _seoulRadiusKm = 14.0;
+
   static const _nightBusFare = 2500;
   static const _transitBaseFare = 1550;
+
+  /// 절약액이 이보다 작으면 대안으로서 의미가 없다고 본다.
+  static const _minMeaningfulSavings = 1000;
 
   /// (시작 분, 끝 분, 할증률). 분은 영업일 자정 기준.
   static const _bandDefs = [
@@ -57,7 +73,6 @@ class MakchaEngine {
       lastTrainMinute: 23 * 60 + 54,
       distanceKm: 28.4,
       transitFare: 1500,
-      bandFares: {20: 21200, 40: 24500},
       alternatives: _gangnamSuwonAlternatives,
     ),
   };
@@ -134,21 +149,16 @@ class MakchaEngine {
     final day = DateTime(serviceDate.year, serviceDate.month, serviceDate.day);
     final curated = _curated['${origin.id}>${destination.id}'];
     final viaTransfer = !origin.lines.any(destination.lines.contains);
-    final distanceKm =
-        curated?.distanceKm ??
-        _round1(
-          haversineKm(
-                origin.lat,
-                origin.lng,
-                destination.lat,
-                destination.lng,
-              ) *
-              1.1,
-        );
+    final distanceKm = curated?.distanceKm ?? _routeKm(origin, destination);
     final lastTrainMinute =
         curated?.lastTrainMinute ??
         _estimateLastTrainMinute(day, distanceKm, viaTransfer);
-    final dayTaxiFare = _dayTaxiFare(distanceKm);
+    // 시계외 할증은 서울에서 출발해 서울 밖으로 나갈 때만 붙는다.
+    final outsideFraction =
+        !outsideSeoulIds.contains(origin.id) &&
+            outsideSeoulIds.contains(destination.id)
+        ? _outsideFraction(origin, destination)
+        : 0.0;
 
     return NightPlan(
       origin: origin,
@@ -160,16 +170,15 @@ class MakchaEngine {
       viaTransfer: viaTransfer,
       distanceKm: distanceKm,
       transitFare: curated?.transitFare ?? _transitFare(distanceKm),
-      dayTaxiFare: dayTaxiFare,
+      dayTaxiFare: _taxiFare(distanceKm, 0, outsideFraction),
+      taxiOutsideFraction: outsideFraction,
       taxiBands: [
         for (final (start, end, percent) in _bandDefs)
           TaxiBand(
             startMinute: start,
             endMinute: end,
             percent: percent,
-            fare:
-                curated?.bandFares[percent] ??
-                _round100(dayTaxiFare * (100 + percent) / 100),
+            fare: _taxiFare(distanceKm, percent, outsideFraction),
           ),
       ],
       alternativesBuilder: curated?.alternatives ?? _genericAlternatives,
@@ -178,8 +187,50 @@ class MakchaEngine {
 
   // ── 추정식 ────────────────────────────────────────────────────────
 
-  static int _dayTaxiFare(double km) =>
-      _round100(_taxiBaseFare + math.max(0, km - _taxiBaseKm) * _taxiPerKm);
+  static double _routeKm(Station from, Station to) =>
+      _round1(haversineKm(from.lat, from.lng, to.lat, to.lng) * 1.1);
+
+  /// 서울 중형택시 미터 요금(시간요금 제외). [percent]는 심야 할증률(0·20·40),
+  /// [outsideFraction]은 전체 거리 중 서울 밖 구간의 비율이다.
+  static int _taxiFare(double km, int percent, double outsideFraction) {
+    final units = (math.max(0.0, km - _taxiBaseKm) * 1000 / _taxiUnitMeters)
+        .ceil();
+    final outsideUnits = (units * outsideFraction).round();
+    final insideUnits = units - outsideUnits;
+    return _round100(
+      _taxiBaseByPercent[percent]! +
+          insideUnits * (100 + percent) +
+          outsideUnits * (100 + percent + _outsideSurchargePercent),
+    );
+  }
+
+  /// 서울 안 [from]에서 서울 밖 [to]로 가는 직선 경로 중 서울 밖 구간의 비율.
+  static double _outsideFraction(Station from, Station to) {
+    double centerKm(double t) => haversineKm(
+      _seoulCenterLat,
+      _seoulCenterLng,
+      from.lat + (to.lat - from.lat) * t,
+      from.lng + (to.lng - from.lng) * t,
+    );
+    var fraction = 0.15;
+    if (centerKm(0) >= _seoulRadiusKm) {
+      fraction = 0.9;
+    } else if (centerKm(1) > _seoulRadiusKm) {
+      var inside = 0.0;
+      var outside = 1.0;
+      for (var i = 0; i < 24; i++) {
+        final mid = (inside + outside) / 2;
+        if (centerKm(mid) < _seoulRadiusKm) {
+          inside = mid;
+        } else {
+          outside = mid;
+        }
+      }
+      fraction = 1 - inside;
+    }
+    // 경계 근처 역은 원 근사가 어긋날 수 있어 양 끝을 잘라 둔다.
+    return fraction.clamp(0.15, 0.9);
+  }
 
   /// 수도권 통합 거리비례 요금(10km 기본, 50km까지 5km마다, 이후 8km마다 100원).
   static int _transitFare(double km) {
@@ -202,18 +253,30 @@ class MakchaEngine {
     return (arrivalCutoff - travel).clamp(1320, originLast);
   }
 
+  static NightAlternative _firstTrain(NightPlan plan) => NightAlternative(
+    title: '첫차까지 기다렸다가 지하철',
+    detail: '05:30 전후 첫차 · ${plan.destination.name}까지',
+    fare: plan.transitFare,
+  );
+
   static List<NightAlternative> _genericAlternatives(
     NightPlan plan,
     DateTime now,
   ) {
     final taxiNow = plan.taxiFareAt(now);
     final percent = plan.taxiPercentAt(now);
+    // 심야버스로 절반쯤 간 뒤 남은 45%를 택시로 간다고 가정한다.
+    // 남은 구간은 경로의 뒤쪽이라 서울 밖 비율이 더 높다.
     final relayFare =
         _nightBusFare +
-        _round100(_dayTaxiFare(plan.distanceKm * 0.45) * (100 + percent) / 100);
+        _taxiFare(
+          plan.distanceKm * 0.45,
+          percent,
+          math.min(1.0, plan.taxiOutsideFraction / 0.45),
+        );
     final relaySavings = taxiNow - relayFare;
     return [
-      if (relaySavings > 0)
+      if (relaySavings >= _minMeaningfulSavings)
         NightAlternative(
           title: '심야버스(N버스) → 중간 환승 후 택시',
           detail: '${plan.origin.name} 인근 정류장 · 노선은 지도 앱에서 확인',
@@ -221,11 +284,7 @@ class MakchaEngine {
           savings: relaySavings,
           durationMinutes: (plan.distanceKm * 2.2).round() + 15,
         ),
-      NightAlternative(
-        title: '첫차까지 기다렸다가 지하철',
-        detail: '05:30 전후 첫차 · ${plan.destination.name}까지',
-        fare: plan.transitFare,
-      ),
+      _firstTrain(plan),
     ];
   }
 
@@ -244,20 +303,7 @@ class MakchaEngine {
     final percent = plan.taxiPercentAt(now);
     final alternatives = <NightAlternative>[];
 
-    if (minute <= n61End) {
-      final waited = math.max(0, minute - n61Anchor);
-      final wait = (n61Headway - waited % n61Headway) % n61Headway;
-      final fare = _nightBusFare + _round100(7857 * (100 + percent) / 100);
-      alternatives.add(
-        NightAlternative(
-          title: '심야버스 N61번 → 사당역 환승 후 택시',
-          detail: '${plan.exitLabel} 앞 · ${wait == 0 ? '곧 도착' : '$wait분 뒤 도착'}',
-          fare: fare,
-          savings: taxiNow > fare ? taxiNow - fare : null,
-          durationMinutes: 42,
-        ),
-      );
-    }
+    // 싼 대안을 먼저 보여준다.
     if (minute + m5422Walk <= m5422Departure) {
       alternatives.add(
         const NightAlternative(
@@ -267,7 +313,32 @@ class MakchaEngine {
         ),
       );
     }
-    if (alternatives.isEmpty) return _genericAlternatives(plan, now);
+    if (minute <= n61End) {
+      final waited = math.max(0, minute - n61Anchor);
+      final wait = (n61Headway - waited % n61Headway) % n61Headway;
+      // 사당역에서 내려 도착지까지 택시를 타는 구간의 실제 미터 요금.
+      final sadang = seedStations.firstWhere((s) => s.id == 'sadang');
+      final fare =
+          _nightBusFare +
+          _taxiFare(
+            _routeKm(sadang, plan.destination),
+            percent,
+            plan.taxiOutsideFraction > 0
+                ? _outsideFraction(sadang, plan.destination)
+                : 0.0,
+          );
+      final savings = taxiNow - fare;
+      alternatives.add(
+        NightAlternative(
+          title: '심야버스 N61번 → 사당역 환승 후 택시',
+          detail: '${plan.exitLabel} 앞 · ${wait == 0 ? '곧 도착' : '$wait분 뒤 도착'}',
+          fare: fare,
+          savings: savings >= _minMeaningfulSavings ? savings : null,
+          durationMinutes: 42,
+        ),
+      );
+    }
+    if (alternatives.isEmpty) return [_firstTrain(plan)];
     return alternatives;
   }
 }

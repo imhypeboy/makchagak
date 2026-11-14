@@ -18,8 +18,8 @@ void main() {
     expect(json['wakeDeadlineAt'], '2026-11-13T23:42:00.000');
     expect(json['exitLabel'], '강남역 2번 출구');
     expect(json['transitFare'], 1500);
-    expect(json['missedTaxiFare'], 24500);
-    expect(json['savings'], 23000);
+    expect(json['missedTaxiFare'], 38600);
+    expect(json['savings'], 37100);
     expect(json['phase'], 'imminent');
     expect(json['alternatives'], isNotEmpty);
   });

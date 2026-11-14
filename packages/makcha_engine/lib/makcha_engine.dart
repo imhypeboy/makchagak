@@ -6,4 +6,4 @@ library;
 
 export 'src/engine.dart';
 export 'src/models.dart';
-export 'src/seed_data.dart' show seedStations;
+export 'src/seed_data.dart' show seedOutsideSeoulIds, seedStations;

@@ -21,33 +21,52 @@ void main() {
       expect(plan.viaTransfer, isTrue);
     });
 
-    test('요금: 막차 1,500원 vs 40% 할증 택시 24,500원, 23,000원 절약', () {
+    // 택시비는 서울 중형택시 실제 요금 체계로 계산한다(기획서 예시값 24,500원 대신).
+    test('요금: 막차 1,500원 vs 40% 할증 택시 38,600원, 37,100원 절약', () {
       expect(plan.transitFare, 1500);
       expect(plan.missedTaxiPercent, 40);
-      expect(plan.missedTaxiFare, 24500);
-      expect(plan.savings, 23000);
-      expect(savingsUnitFor(plan.savings).label, '치킨 한 마리');
+      expect(plan.missedTaxiFare, 38600);
+      expect(plan.savings, 37100);
+      expect(savingsUnitFor(plan.savings).label, '치킨에 맥주까지');
     });
 
-    test('할증 구간: 22~23시 20% 21,200원, 23~02시 40% 24,500원', () {
-      expect(plan.taxiFareAt(DateTime(2026, 11, 13, 22, 30)), 21200);
+    test('할증 구간: 주간 28,500원, 22~23시 20% 33,600원, 23~02시 40% 38,600원', () {
+      expect(plan.dayTaxiFare, 28500);
+      expect(plan.taxiFareAt(DateTime(2026, 11, 13, 22, 30)), 33600);
       expect(plan.taxiPercentAt(DateTime(2026, 11, 13, 22, 30)), 20);
-      expect(plan.taxiFareAt(DateTime(2026, 11, 14, 1, 59)), 24500);
+      expect(plan.taxiFareAt(DateTime(2026, 11, 14, 1, 59)), 38600);
+      expect(plan.taxiFareAt(DateTime(2026, 11, 14, 2, 0)), 33600);
       expect(plan.taxiPercentAt(DateTime(2026, 11, 14, 2, 0)), 20);
       expect(plan.taxiPercentAt(DateTime(2026, 11, 13, 21, 59)), 0);
+      expect(plan.taxiFareAt(DateTime(2026, 11, 13, 21, 59)), 28500);
       expect(plan.taxiPercentAt(DateTime(2026, 11, 14, 4, 0)), 0);
     });
 
-    test('00:18의 플랜 B: N61 6분 뒤 13,500원(11,000원 절약), M5422 2,800원', () {
+    test('서울 밖으로 나가는 구간에는 시계외 할증 20%가 더 붙는다', () {
+      // 28.4km → 기본 1.6km를 뺀 26.8km = 131m 단위 205개.
+      const units = 205;
+      final outsideUnits = (units * plan.taxiOutsideFraction).round();
+      final insideUnits = units - outsideUnits;
+      expect(plan.taxiOutsideFraction, inInclusiveRange(0.15, 0.9));
+      expect(outsideUnits, greaterThan(insideUnits));
+
+      final expected = 6700 + insideUnits * 140 + outsideUnits * 160;
+      expect(plan.missedTaxiFare, (expected / 100).round() * 100);
+      // 시계외 할증이 없었다면 6,700 + 205 × 140 = 35,400원.
+      expect(plan.missedTaxiFare, greaterThan(35400));
+    });
+
+    test('00:18의 플랜 B: M5422 막차 2,800원이 먼저, N61 환승은 실제 요금 38,200원', () {
       final alternatives = plan.alternativesAt(DateTime(2026, 11, 14, 0, 18));
       expect(alternatives, hasLength(2));
-      expect(alternatives[0].title, '심야버스 N61번 → 사당역 환승 후 택시');
-      expect(alternatives[0].detail, '강남역 2번 출구 앞 · 6분 뒤 도착');
-      expect(alternatives[0].fare, 13500);
-      expect(alternatives[0].savings, 11000);
-      expect(alternatives[0].durationMinutes, 42);
-      expect(alternatives[1].title, '심야 광역버스 M5422번 막차');
-      expect(alternatives[1].fare, 2800);
+      expect(alternatives[0].title, '심야 광역버스 M5422번 막차');
+      expect(alternatives[0].fare, 2800);
+      expect(alternatives[1].title, '심야버스 N61번 → 사당역 환승 후 택시');
+      expect(alternatives[1].detail, '강남역 2번 출구 앞 · 6분 뒤 도착');
+      expect(alternatives[1].fare, 38200);
+      expect(alternatives[1].durationMinutes, 42);
+      // 지금 택시(38,600원)와 400원 차이라 절약 배지를 붙이지 않는다.
+      expect(alternatives[1].savings, isNull);
     });
 
     test('M5422 막차가 떠난 뒤에는 대안에서 빠진다', () {
@@ -148,16 +167,55 @@ void main() {
       expect(plan.walkMinutes, 10);
       expect(plan.exitLabel, '신림역 가까운 출구');
     });
+  });
 
-    test('40% 구간 요금은 주간 요금의 1.4배를 100원 단위로 맞춘 값', () {
+  group('서울 중형택시 요금 체계', () {
+    int fareAt(NightPlan plan, int percent) =>
+        plan.taxiBands.firstWhere((b) => b.percent == percent).fare;
+
+    test('서울 안 이동: 기본요금 + 131m당 100·120·140원', () {
       final plan = engine.plan(
         originId: 'jamsil',
         destinationId: 'nowon',
         now: DateTime(2026, 11, 13, 21),
       );
-      final peak = plan.taxiBands.firstWhere((b) => b.percent == 40);
-      expect(peak.fare, ((plan.dayTaxiFare * 1.4) / 100).round() * 100);
-      expect(peak.fare % 100, 0);
+      // 17.7km → 기본 1.6km를 뺀 16.1km = 131m 단위 123개(올림).
+      expect(plan.distanceKm, 17.7);
+      expect(plan.taxiOutsideFraction, 0);
+      expect(plan.dayTaxiFare, 17100); // 4,800 + 123 × 100
+      expect(fareAt(plan, 20), 20600); // 5,800 + 123 × 120 = 20,560
+      expect(fareAt(plan, 40), 23900); // 6,700 + 123 × 140 = 23,920
+    });
+
+    test('기본 거리 근처는 기본요금 수준', () {
+      final plan = engine.plan(
+        originId: 'gangnam',
+        destinationId: 'yangjae',
+        now: DateTime(2026, 11, 13, 21),
+      );
+      // 1.7km → 131m 단위 1개.
+      expect(plan.distanceKm, 1.7);
+      expect(plan.dayTaxiFare, 4900);
+      expect(fareAt(plan, 20), 5900);
+      expect(fareAt(plan, 40), 6800);
+    });
+
+    test('서울 밖에서 출발하면 시계외 할증을 붙이지 않는다', () {
+      final plan = engine.plan(
+        originId: 'suwon',
+        destinationId: 'gangnam',
+        now: DateTime(2026, 11, 13, 21),
+      );
+      expect(plan.taxiOutsideFraction, 0);
+    });
+
+    test('시계외 할증 대상 역은 모두 역 목록에 있다', () {
+      final ids = engine.stations.map((s) => s.id).toSet();
+      expect(ids.containsAll(engine.outsideSeoulIds), isTrue);
+      expect(
+        engine.hubs.any((h) => engine.outsideSeoulIds.contains(h.id)),
+        isFalse,
+      );
     });
   });
 

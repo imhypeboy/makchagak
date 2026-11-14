@@ -4,6 +4,20 @@ import 'models.dart';
 ///
 /// 실시간 시간표·요금 API를 붙이기 전까지 쓰는 표본이다. 좌표는 근사값이고,
 /// 출구 번호와 도보 시간은 상권별 대표값이다. 운영 전 실제 데이터로 교체한다.
+const seedOutsideSeoulIds = <String>{
+  // 경기 남부
+  'suwon', 'yeongtong', 'gwanggyo', 'sujigu', 'jukjeon', 'giheung', 'migeum',
+  'jeongja', 'seohyeon', 'pangyo', 'yatap', 'moran', 'anyang', 'geumjeong',
+  'beomgye', 'pyeongchon', 'indeogwon', 'sanbon', 'jungang',
+  'gwangmyeong4', 'cheolsan',
+  // 인천·부천
+  'bupyeong', 'bupyeonggu', 'bucheon', 'sangdong', 'juan', 'incheonterminal',
+  'incheonuniv',
+  // 경기 북부·동부
+  'samsong', 'hwajeong', 'baekseok', 'jeongbalsan', 'daehwa', 'uijeongbu',
+  'guri', 'misa',
+};
+
 const seedStations = <Station>[
   // 8대 주요 상권 (F-02 그리드 순서)
   Station(
