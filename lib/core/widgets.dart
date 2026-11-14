@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
 import 'tokens.dart';
 
 /// 테두리 없는 매트 카드.
@@ -74,7 +75,9 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AnimatedContainer(
+      duration: AppMotion.durationOf(context, AppMotion.defaultEffects),
+      curve: AppMotion.defaultEffects.curve,
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 8 : 14,
         vertical: compact ? 3 : 7,
@@ -112,33 +115,38 @@ class PrimaryCta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    return Opacity(
+    return AnimatedOpacity(
       opacity: enabled ? 1 : 0.38,
-      child: Material(
-        color: AppColors.cream,
-        borderRadius: BorderRadius.circular(AppRadius.cta),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: SizedBox(
-            height: AppSize.cta,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 20, color: AppColors.obsidian),
-                  const SizedBox(width: 8),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    style: AppText.cta,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.fade,
+      duration: AppMotion.durationOf(context, AppMotion.defaultEffects),
+      curve: AppMotion.defaultEffects.curve,
+      child: Pressable(
+        enabled: enabled,
+        child: Material(
+          color: AppColors.cream,
+          borderRadius: BorderRadius.circular(AppRadius.cta),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: SizedBox(
+              height: AppSize.cta,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 20, color: AppColors.obsidian),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: AppText.cta,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.fade,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -162,31 +170,34 @@ class SecondaryCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.pill,
-      borderRadius: BorderRadius.circular(AppRadius.control),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: SizedBox(
-          height: AppSize.secondaryCta,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 18, color: AppColors.cream),
-                const SizedBox(width: 8),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  style: AppText.bodyStrong.copyWith(fontSize: 14.5),
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.fade,
+    return Pressable(
+      enabled: onPressed != null,
+      child: Material(
+        color: AppColors.pill,
+        borderRadius: BorderRadius.circular(AppRadius.control),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(
+            height: AppSize.secondaryCta,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 18, color: AppColors.cream),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    style: AppText.bodyStrong.copyWith(fontSize: 14.5),
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.fade,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -262,14 +273,20 @@ class AppSwitch extends StatelessWidget {
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onChanged == null ? null : () => onChanged!(!value),
+        onTap: onChanged == null
+            ? null
+            : () {
+                tapFeedback();
+                onChanged!(!value);
+              },
         child: SizedBox(
           width: 56,
           height: AppSize.touch,
           child: Center(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOut,
+              // 트랙 색은 효과 스프링, 썸 이동은 빠른 공간 스프링.
+              duration: AppMotion.durationOf(context, AppMotion.defaultEffects),
+              curve: AppMotion.defaultEffects.curve,
               width: 52,
               height: 30,
               padding: const EdgeInsets.all(3),
@@ -278,10 +295,15 @@ class AppSwitch extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.full),
               ),
               child: AnimatedAlign(
-                duration: const Duration(milliseconds: 160),
-                curve: Curves.easeOut,
+                duration: AppMotion.durationOf(context, AppMotion.fastSpatial),
+                curve: AppMotion.fastSpatial.curve,
                 alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
+                child: AnimatedContainer(
+                  duration: AppMotion.durationOf(
+                    context,
+                    AppMotion.defaultEffects,
+                  ),
+                  curve: AppMotion.defaultEffects.curve,
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(

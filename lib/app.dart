@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:makcha_engine/makcha_engine.dart';
 
+import 'core/motion.dart';
 import 'core/tokens.dart';
 import 'features/dashboard/main_dashboard_screen.dart';
 import 'features/origin/origin_hub_selection_screen.dart';
@@ -48,7 +49,7 @@ class _MakchagakAppState extends State<MakchagakApp> {
         final result = await widget.controller.refreshLocation();
         if (result == LocationRefreshResult.notFound && mounted) {
           navigator.push(
-            MaterialPageRoute<void>(
+            AppPageRoute<void>(
               builder: (_) =>
                   const OriginHubSelectionScreen(locationMissed: true),
             ),
@@ -89,6 +90,27 @@ class _MakchagakAppState extends State<MakchagakApp> {
 class HomeGate extends StatelessWidget {
   const HomeGate({super.key});
 
+  static Widget _gateTransition(Widget child, Animation<double> animation) {
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (context, child) {
+        final t = animation.value;
+        if (t >= 1) return child!;
+        final moved = AppMotion.defaultSpatial.curve.transform(t);
+        return Opacity(
+          opacity: AppMotion.defaultEffects.curve.transform(t).clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale:
+                AppMotion.cardStartScale +
+                (1 - AppMotion.cardStartScale) * moved,
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
@@ -96,12 +118,27 @@ class HomeGate extends StatelessWidget {
       valueListenable: controller.now,
       builder: (context, now, _) {
         final plan = controller.planAt(now);
-        if (plan != null &&
+        final showPlanB =
+            plan != null &&
             plan.phaseAt(now) == PlanPhase.missed &&
-            !controller.planBDismissed(plan)) {
-          return MissedTrainPlanBScreen(plan: plan, now: now);
-        }
-        return MainDashboardScreen(plan: plan, now: now);
+            !controller.planBDismissed(plan);
+        // 화면이 통째로 바뀌는 순간이라 갑자기 튀지 않게 이어준다.
+        return AnimatedSwitcher(
+          duration: AppMotion.durationOf(context, AppMotion.defaultSpatial),
+          reverseDuration: AppMotion.durationOf(context, AppMotion.fastEffects),
+          transitionBuilder: _gateTransition,
+          child: showPlanB
+              ? MissedTrainPlanBScreen(
+                  key: const ValueKey('plan-b'),
+                  plan: plan,
+                  now: now,
+                )
+              : MainDashboardScreen(
+                  key: const ValueKey('dashboard'),
+                  plan: plan,
+                  now: now,
+                ),
+        );
       },
     );
   }

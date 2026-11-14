@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:makcha_engine/makcha_engine.dart';
 
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
 import '../../state/app_controller.dart';
@@ -200,6 +201,7 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
                                 label: dayName(day),
                                 selected: _days.contains(day),
                                 onTap: () => setState(() {
+                                  tapFeedback();
                                   if (!_days.remove(day)) _days.add(day);
                                 }),
                               ),
@@ -323,7 +325,11 @@ class _DayButton extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(2),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 140),
+                  duration: AppMotion.durationOf(
+                    context,
+                    AppMotion.defaultEffects,
+                  ),
+                  curve: AppMotion.defaultEffects.curve,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: selected ? AppColors.cream : AppColors.pill,

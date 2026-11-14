@@ -186,7 +186,7 @@ class _AlternativeRow extends StatelessWidget {
                 if (savings != null && minutes != null)
                   const SizedBox(width: 8),
                 if (minutes != null)
-                  Text('약 $minutes분 소요', style: AppText.captionMuted),
+                  Text('약 $minutes분 소요', style: AppText.caption),
               ],
             ),
             const SizedBox(height: 8),

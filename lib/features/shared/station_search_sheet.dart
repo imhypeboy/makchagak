@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:makcha_engine/makcha_engine.dart';
 
+import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../state/app_controller.dart';
 
@@ -14,6 +15,7 @@ Future<Station?> showStationSearch(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: AppColors.slate,
+    sheetAnimationStyle: sheetMotion(context),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
     ),

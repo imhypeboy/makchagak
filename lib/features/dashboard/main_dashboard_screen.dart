@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:makcha_engine/makcha_engine.dart';
 
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
 import '../../platform/share_service.dart';
@@ -23,20 +24,43 @@ class MainDashboardScreen extends StatefulWidget {
   State<MainDashboardScreen> createState() => _MainDashboardScreenState();
 }
 
-class _MainDashboardScreenState extends State<MainDashboardScreen> {
+class _MainDashboardScreenState extends State<MainDashboardScreen>
+    with SingleTickerProviderStateMixin {
+  /// 카드 진입 모션은 앱을 켠 뒤 한 번만 보여준다.
+  static bool _introPlayed = false;
+
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: RiseIn.totalDuration(RiseIn.slots),
+    value: _introPlayed ? 1 : 0,
+  );
   bool _locating = false;
 
-  Future<void> _openOrigin({bool locationMissed = false}) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              OriginHubSelectionScreen(locationMissed: locationMissed),
-        ),
-      );
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_introPlayed) return;
+    _introPlayed = true;
+    if (AppMotion.reduced(context)) {
+      _intro.value = 1;
+    } else {
+      _intro.forward();
+    }
+  }
 
-  Future<void> _openSettings() => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const DestinationSettingsScreen()),
+  @override
+  void dispose() {
+    _intro.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openOrigin({bool locationMissed = false}) => pushScreen<void>(
+    context,
+    (_) => OriginHubSelectionScreen(locationMissed: locationMissed),
   );
+
+  Future<void> _openSettings() =>
+      pushScreen<void>(context, (_) => const DestinationSettingsScreen());
 
   Future<void> _refreshLocation() async {
     if (_locating) return;
@@ -101,27 +125,43 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                   ),
                   children: plan == null
                       ? [
-                          _SetupCard(
-                            sameStation: controller.sameOriginAndDestination,
+                          RiseIn(
+                            animation: _intro,
+                            index: 0,
+                            child: _SetupCard(
+                              sameStation: controller.sameOriginAndDestination,
+                            ),
                           ),
                         ]
                       : [
-                          _HeroCard(
-                            plan: plan,
-                            now: now,
-                            vibrateArmed:
-                                controller.defenseArmedFor(plan) &&
-                                controller.vibrateAlert,
+                          RiseIn(
+                            animation: _intro,
+                            index: 0,
+                            child: _HeroCard(
+                              plan: plan,
+                              now: now,
+                              vibrateArmed:
+                                  controller.defenseArmedFor(plan) &&
+                                  controller.vibrateAlert,
+                            ),
                           ),
                           const SizedBox(height: AppSpace.gap),
-                          _FareCard(plan: plan),
+                          RiseIn(
+                            animation: _intro,
+                            index: 1,
+                            child: _FareCard(plan: plan),
+                          ),
                           const SizedBox(height: AppSpace.gap),
-                          _DestinationCard(
-                            plan: plan,
-                            defenseLabel: controller.defenseArmedFor(plan)
-                                ? '${daysLabel(controller.defenseDays)} 22:30 자동 방어 켜짐'
-                                : null,
-                            onChange: _openSettings,
+                          RiseIn(
+                            animation: _intro,
+                            index: 2,
+                            child: _DestinationCard(
+                              plan: plan,
+                              defenseLabel: controller.defenseArmedFor(plan)
+                                  ? '${daysLabel(controller.defenseDays)} 22:30 자동 방어 켜짐'
+                                  : null,
+                              onChange: _openSettings,
+                            ),
                           ),
                         ],
                 ),
@@ -160,11 +200,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                           ),
                         _PreviewLink(
                           label: '${_peakStartHour(plan)}시 택시 할증 구간 미리보기',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  const TaxiSurchargeCompareScreen(),
-                            ),
+                          onTap: () => pushScreen<void>(
+                            context,
+                            (_) => const TaxiSurchargeCompareScreen(),
                           ),
                         ),
                       ],
@@ -223,10 +261,13 @@ class _Header extends StatelessWidget {
                       children: [
                         const Text('📍', style: TextStyle(fontSize: 13)),
                         const SizedBox(width: 6),
-                        Text(
-                          originName,
-                          style: AppText.bodyStrong.copyWith(fontSize: 14),
-                          softWrap: false,
+                        SwapUp(
+                          child: Text(
+                            originName,
+                            key: ValueKey(originName),
+                            style: AppText.bodyStrong.copyWith(fontSize: 14),
+                            softWrap: false,
+                          ),
                         ),
                         const SizedBox(width: 2),
                         const Icon(
@@ -332,20 +373,25 @@ class _HeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(command, style: AppText.label),
+          SwapUp(
+            child: Text(command, key: ValueKey(phase), style: AppText.label),
+          ),
           const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Figure(
-                    hhmm(heroTime),
-                    style: phase == PlanPhase.missed
-                        ? AppText.heroTime.copyWith(
-                            color: AppColors.textSecondary,
-                          )
-                        : AppText.heroTime,
+                  child: SwapUp(
+                    child: Figure(
+                      hhmm(heroTime),
+                      key: ValueKey((heroTime, phase == PlanPhase.missed)),
+                      style: phase == PlanPhase.missed
+                          ? AppText.heroTime.copyWith(
+                              color: AppColors.textSecondary,
+                            )
+                          : AppText.heroTime,
+                    ),
                   ),
                 ),
               ),
@@ -354,7 +400,10 @@ class _HeroCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(caption, style: AppText.captionMuted),
+          // 막차 시각이 들어 있는 줄이라 어두운 곳에서도 읽히는 밝기로 둔다.
+          SwapUp(
+            child: Text(caption, key: ValueKey(phase), style: AppText.caption),
+          ),
         ],
       ),
     );

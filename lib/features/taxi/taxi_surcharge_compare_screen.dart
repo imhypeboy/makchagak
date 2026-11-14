@@ -171,7 +171,8 @@ class _Row extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: emphasized ? AppText.caption : AppText.captionMuted,
+                  // 할증률과 절약액은 판단에 필요한 정보라 읽히는 밝기로 둔다.
+                  style: AppText.caption,
                 ),
               ],
             ),

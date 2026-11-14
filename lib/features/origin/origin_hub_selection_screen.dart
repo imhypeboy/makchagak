@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:makcha_engine/makcha_engine.dart';
 
+import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
 import '../../state/app_controller.dart';
@@ -14,6 +15,7 @@ class OriginHubSelectionScreen extends StatelessWidget {
   final bool locationMissed;
 
   void _select(BuildContext context, Station station) {
+    tapFeedback();
     AppScope.of(context).selectOrigin(station);
     Navigator.of(context).pop();
   }
@@ -123,53 +125,58 @@ class _HubCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: selected ? AppColors.cream : AppColors.slate,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 72),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          station.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.sectionTitle.copyWith(
-                            color: foreground,
+      child: Pressable(
+        child: Material(
+          color: selected ? AppColors.cream : AppColors.slate,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 72),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            station.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.sectionTitle.copyWith(
+                              color: foreground,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          station.linesLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.captionMuted.copyWith(
-                            fontSize: 11.5,
-                            color: selected
-                                ? AppColors.obsidian.withValues(alpha: 0.7)
-                                : AppColors.textSecondary,
+                          const SizedBox(height: 3),
+                          Text(
+                            station.linesLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.captionMuted.copyWith(
+                              fontSize: 11.5,
+                              color: selected
+                                  ? AppColors.obsidian.withValues(alpha: 0.7)
+                                  : AppColors.textSecondary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  if (selected)
-                    const Icon(
-                      Icons.check,
-                      size: 20,
-                      color: AppColors.obsidian,
-                    ),
-                ],
+                    if (selected)
+                      const Icon(
+                        Icons.check,
+                        size: 20,
+                        color: AppColors.obsidian,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
