@@ -90,9 +90,9 @@ class _NotAVerdict extends StatelessWidget {
         SizedBox(width: 8),
         Expanded(
           child: Text(
-            '게임 반응만 본 기록이에요.
-운전해도 되는지는 알 수 없어요.
-술을 마셨다면 운전하지 마세요.',
+            '게임 반응만 본 기록이에요.\n'
+            '운전해도 되는지는 알 수 없어요.\n'
+            '술을 마셨다면 운전하지 마세요.',
             style: AppText.label,
           ),
         ),
