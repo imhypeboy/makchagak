@@ -159,11 +159,13 @@ ThemeData buildAppTheme() {
   );
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'NotoSansKR',
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.obsidian,
     splashFactory: InkSparkle.splashFactory,
     textTheme: Typography.whiteMountainView.apply(
+      fontFamily: 'NotoSansKR',
       bodyColor: AppColors.cream,
       displayColor: AppColors.cream,
     ),

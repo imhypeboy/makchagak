@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'platform/checker_navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
@@ -20,6 +22,10 @@ DateTime Function() buildClock(String? demoNow) {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final fonts = FontLoader('NotoSansKR')
+    ..addFont(rootBundle.load('assets/fonts/NotoSansKR-400.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/NotoSansKR-700.ttf'));
+  await fonts.load();
   final prefs = await SharedPreferences.getInstance();
   final params = Uri.base.queryParameters;
   final controller = AppController(
@@ -33,4 +39,5 @@ Future<void> main() async {
     launchParams: params,
   )..start();
   runApp(MakchagakApp(controller: controller));
+  WidgetsBinding.instance.addPostFrameCallback((_) => notifyCheckerReady());
 }

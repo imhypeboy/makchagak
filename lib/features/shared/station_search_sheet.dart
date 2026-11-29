@@ -77,7 +77,7 @@ class _StationSearchSheetState extends State<_StationSearchSheet> {
                   cursorColor: AppColors.cream,
                   style: AppText.bodyStrong,
                   decoration: InputDecoration(
-                    hintText: '역 이름 또는 호선 (예: 수원, 신분당선)',
+                    hintText: '역 이름이나 호선으로 검색',
                     hintStyle: AppText.body.copyWith(
                       color: AppColors.textMuted,
                     ),

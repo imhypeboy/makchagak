@@ -14,7 +14,7 @@ if (uploadKeyFile.isFile) {
 }
 
 android {
-    namespace = "com.makchagak.makchagak"
+    namespace = "com.makchagak.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -29,7 +29,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.makchagak.makchagak"
+        applicationId = "com.makchagak.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

@@ -1,4 +1,4 @@
-package com.makchagak.makchagak
+package com.makchagak.app
 
 import android.content.BroadcastReceiver
 import android.content.Context

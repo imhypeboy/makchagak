@@ -154,11 +154,26 @@ class AppController extends ChangeNotifier {
   }
 
   /// 현위치에서 가장 가까운 상권으로 바꾼다.
+  LocationIssue? lastLocationIssue;
+
   Future<LocationRefreshResult> refreshLocation() async {
-    final position = await location.currentCoarse();
-    if (position == null) return LocationRefreshResult.notFound;
+    lastLocationIssue = null;
+    Coordinates? position;
+    try {
+      position = await location.currentCoarse();
+    } on LocationLookupException catch (error) {
+      lastLocationIssue = error.issue;
+      return LocationRefreshResult.notFound;
+    }
+    if (position == null) {
+      lastLocationIssue = LocationIssue.unavailable;
+      return LocationRefreshResult.notFound;
+    }
     final hub = engine.nearestHub(position.lat, position.lng);
-    if (hub == null) return LocationRefreshResult.notFound;
+    if (hub == null) {
+      lastLocationIssue = LocationIssue.outsideArea;
+      return LocationRefreshResult.notFound;
+    }
     if (hub.id == origin.id) return LocationRefreshResult.unchanged;
     selectOrigin(hub);
     return LocationRefreshResult.switched;

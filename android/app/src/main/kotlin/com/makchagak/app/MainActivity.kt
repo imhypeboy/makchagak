@@ -1,4 +1,4 @@
-package com.makchagak.makchagak
+package com.makchagak.app
 
 import android.Manifest
 import android.app.AlarmManager

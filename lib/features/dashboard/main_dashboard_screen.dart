@@ -5,7 +5,8 @@ import '../../core/formatters.dart';
 import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
-import '../../platform/share_service.dart';
+import '../../platform/checker_navigation.dart';
+import '../shared/share_message.dart';
 import '../../state/app_controller.dart';
 import '../../state/messages.dart';
 import '../origin/origin_hub_selection_screen.dart';
@@ -79,20 +80,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
     }
   }
 
-  Future<void> _shareLeaving(NightPlan plan) async {
-    final outcome = await AppScope.of(
-      context,
-    ).share.shareText(leavingMessage(plan));
-    if (!mounted) return;
-    switch (outcome) {
-      case ShareOutcome.shared:
-        break;
-      case ShareOutcome.copied:
-        showAppSnack(context, '메시지를 복사했어요. 카톡에 붙여넣어 주세요');
-      case ShareOutcome.failed:
-        showAppSnack(context, '공유를 열지 못했어요. 다시 시도해주세요');
-    }
-  }
+  Future<void> _shareLeaving(NightPlan plan) =>
+      shareMessage(context, leavingMessage(plan));
 
   @override
   Widget build(BuildContext context) {
@@ -177,11 +166,21 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
               child: plan == null
                   ? Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: PrimaryCta(
-                        label: controller.sameOriginAndDestination
-                            ? '도착지 다시 정하기'
-                            : '도착지 정하기',
-                        onPressed: _openSettings,
+                      child: Row(
+                        children: [
+                          if (canReturnToChecker) ...[
+                            const Expanded(child: _CheckerReturnButton()),
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(
+                            child: PrimaryCta(
+                              label: controller.sameOriginAndDestination
+                                  ? '도착지 다시 정하기'
+                                  : '도착지 정하기',
+                              onPressed: _openSettings,
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   : Column(
@@ -205,6 +204,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
                             (_) => const TaxiSurchargeCompareScreen(),
                           ),
                         ),
+                        if (canReturnToChecker) const _CheckerReturnButton(),
                       ],
                     ),
             ),
@@ -213,6 +213,16 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
       ),
     );
   }
+}
+
+class _CheckerReturnButton extends StatelessWidget {
+  const _CheckerReturnButton();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: AppSize.cta,
+    child: SecondaryCta(label: '술취했어?로', onPressed: returnToChecker),
+  );
 }
 
 int _peakStartHour(NightPlan plan) {
@@ -238,14 +248,30 @@ class _Header extends StatelessWidget {
     return SizedBox(
       height: AppSize.header,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+        // 내장 화면은 다른 화면의 AppHeader처럼 뒤로 가기 아이콘과 이름을 함께 둔다.
+        padding: EdgeInsets.only(
+          left: isEmbeddedChecker ? 8 : AppSpace.screen,
+          right: AppSpace.screen,
+        ),
         child: Row(
           children: [
+            if (isEmbeddedChecker) ...[
+              const SizedBox(
+                width: 48,
+                height: 48,
+                child: IconButton(
+                  onPressed: returnToChecker,
+                  tooltip: '술취했어?로 돌아가기',
+                  icon: Icon(Icons.arrow_back, color: AppColors.cream),
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
             const Text('막차각', style: AppText.logo),
             const Spacer(),
             Semantics(
               button: true,
-              label: '출발 상권 $originName, 눌러서 변경',
+              label: '출발 상권 $originName 변경',
               excludeSemantics: true,
               child: Material(
                 color: AppColors.pill,
@@ -255,12 +281,16 @@ class _Header extends StatelessWidget {
                   onTap: onOriginTap,
                   child: Container(
                     height: AppSize.touch,
-                    padding: const EdgeInsets.only(left: 14, right: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('📍', style: TextStyle(fontSize: 13)),
-                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.place_rounded,
+                          size: 16,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 4),
                         SwapUp(
                           child: Text(
                             originName,
@@ -268,12 +298,6 @@ class _Header extends StatelessWidget {
                             style: AppText.bodyStrong.copyWith(fontSize: 14),
                             softWrap: false,
                           ),
-                        ),
-                        const SizedBox(width: 2),
-                        const Icon(
-                          Icons.keyboard_arrow_down,
-                          size: 20,
-                          color: AppColors.textSecondary,
                         ),
                       ],
                     ),
@@ -333,11 +357,11 @@ class _HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phase = plan.phaseAt(now);
-    final walk = '도보 ${plan.walkMinutes}분 소요';
+    final walk = '도보 ${plan.walkMinutes}분';
     final estimated = plan.timetableDate == null;
     final trainLabel = estimated ? '예상 막차' : '막차';
     final lastTrain =
-        '$trainLabel ${hhmm(plan.lastTrainAt)}${plan.viaTransfer ? ' (환승 포함)' : ''}';
+        '$trainLabel ${hhmm(plan.lastTrainAt)}${plan.viaTransfer ? ' · 환승 포함' : ''}';
 
     final String command;
     final DateTime heroTime;
@@ -346,13 +370,13 @@ class _HeroCard extends StatelessWidget {
     final String caption;
     switch (phase) {
       case PlanPhase.relaxed:
-        command = '이 시각엔 자리에서 일어나세요 ($walk)';
+        command = '이 시각에 일어나면 돼요 · $walk';
         heroTime = plan.wakeDeadlineAt;
         badge = '${remaining(plan.wakeDeadlineAt.difference(now))} 남음';
         urgent = false;
         caption = vibrateArmed ? '$lastTrain · 10분 전 진동 알림 예약됨' : lastTrain;
       case PlanPhase.imminent:
-        command = '지금 자리에서 일어나세요 ($walk)';
+        command = '지금 일어나야 해요 · $walk';
         heroTime = plan.wakeDeadlineAt;
         badge = '${remaining(plan.wakeDeadlineAt.difference(now))} 남음';
         urgent = true;
@@ -499,7 +523,7 @@ class _FareCard extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 plan.savings > 0
-                    ? '${unit.emoji} ${unit.label} (${won(plan.savings)}) 절약'
+                    ? '${unit.emoji} 막차 타면 ${won(plan.savings)} 아껴요 · ${unit.label}'
                     : '택시와 요금 차이가 거의 없어요',
                 softWrap: false,
                 style: AppText.bodyStrong.copyWith(
@@ -541,7 +565,7 @@ class _DestinationCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '🏠 도착지: ${plan.destination.name}',
+                  '${plan.destination.name}까지',
                   style: AppText.bodyStrong,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -645,18 +669,7 @@ class _PreviewLink extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.chip),
       child: SizedBox(
         height: AppSize.touch,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(label, style: AppText.label),
-            const SizedBox(width: 2),
-            const Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: AppColors.textSecondary,
-            ),
-          ],
-        ),
+        child: Center(child: Text(label, style: AppText.label)),
       ),
     );
   }

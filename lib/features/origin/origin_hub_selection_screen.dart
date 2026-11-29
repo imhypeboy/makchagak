@@ -4,15 +4,37 @@ import 'package:makcha_engine/makcha_engine.dart';
 import '../../core/motion.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
+import '../../platform/location_service.dart';
 import '../../state/app_controller.dart';
 import '../shared/station_search_sheet.dart';
 
 /// [F-02] 출발 상권 선택. 카드를 누르는 즉시 적용하고 돌아간다.
-class OriginHubSelectionScreen extends StatelessWidget {
+class OriginHubSelectionScreen extends StatefulWidget {
   const OriginHubSelectionScreen({super.key, this.locationMissed = false});
 
   /// 현위치 조회에 실패해서 넘어온 경우.
   final bool locationMissed;
+
+  @override
+  State<OriginHubSelectionScreen> createState() =>
+      _OriginHubSelectionScreenState();
+}
+
+class _OriginHubSelectionScreenState extends State<OriginHubSelectionScreen> {
+  bool _locating = false;
+
+  Future<void> _retryLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    final controller = AppScope.of(context);
+    final result = await controller.refreshLocation();
+    if (!mounted) return;
+    setState(() => _locating = false);
+    if (result != LocationRefreshResult.notFound) {
+      Navigator.of(context).pop();
+      showAppSnack(context, '현위치 기준 ${controller.origin.name}을 확인했어요');
+    }
+  }
 
   void _select(BuildContext context, Station station) {
     tapFeedback();
@@ -64,8 +86,8 @@ class OriginHubSelectionScreen extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    locationMissed
-                        ? '지하 매장이라 현위치를 못 찾았어요 · 역을 누르면 바로 적용됩니다'
+                    widget.locationMissed
+                        ? locationIssueMessage(controller.lastLocationIssue)
                         : '역을 누르면 바로 적용됩니다',
                     style: AppText.caption,
                   ),
@@ -74,6 +96,20 @@ class OriginHubSelectionScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpace.gap),
+          if (widget.locationMissed) ...[
+            TextButton.icon(
+              onPressed: _locating ? null : _retryLocation,
+              icon: _locating
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.my_location),
+              label: Text(_locating ? '위치를 찾는 중' : '현재 위치 다시 찾기'),
+            ),
+            const SizedBox(height: AppSpace.gap),
+          ],
           if (!origin.isHub) ...[
             _HubCard(station: origin, selected: true, onTap: () {}),
             const SizedBox(height: AppSpace.gap),

@@ -1,4 +1,4 @@
-package com.makchagak.makchagak
+package com.makchagak.app
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -89,9 +89,9 @@ object NightAlarmScheduler {
     private const val KEY_NIGHTS = "nights"
     private const val KEY_DISMISSED = "dismissed_night"
 
-    const val ACTION_STATE = "com.makchagak.makchagak.action.STATE"
-    const val ACTION_DISMISS_TONIGHT = "com.makchagak.makchagak.action.DISMISS_TONIGHT"
-    const val ACTION_CLOSE = "com.makchagak.makchagak.action.CLOSE"
+    const val ACTION_STATE = "com.makchagak.app.action.STATE"
+    const val ACTION_DISMISS_TONIGHT = "com.makchagak.app.action.DISMISS_TONIGHT"
+    const val ACTION_CLOSE = "com.makchagak.app.action.CLOSE"
     const val EXTRA_NIGHT_ID = "night_id"
     const val EXTRA_CODE = "code"
 

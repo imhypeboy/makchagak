@@ -35,9 +35,13 @@ class FakeNative implements NativeBridge {
 
 class FakeLocation implements LocationService {
   Coordinates? result;
+  Exception? error;
 
   @override
-  Future<Coordinates?> currentCoarse() async => result;
+  Future<Coordinates?> currentCoarse() async {
+    if (error != null) throw error!;
+    return result;
+  }
 }
 
 class FakeShare implements ShareService {
@@ -138,15 +142,15 @@ void main() {
     await tester.tap(find.text('설정 저장하기'));
     await tester.pumpAndSettle();
 
-    expect(find.text('지금 자리에서 일어나세요 (도보 12분 소요)'), findsOneWidget);
+    expect(find.text('지금 일어나야 해요 · 도보 12분'), findsOneWidget);
     expect(find.text('22:57'), findsOneWidget);
     expect(find.text('15분 남음'), findsOneWidget);
-    expect(find.text('막차 23:09 (환승 포함) · 10분 전 진동 알림 예약됨'), findsOneWidget);
+    expect(find.text('막차 23:09 · 환승 포함 · 10분 전 진동 알림 예약됨'), findsOneWidget);
     expect(find.text('1,500원'), findsOneWidget);
     expect(find.text('할증 40%'), findsOneWidget);
     expect(find.text('38,600원'), findsOneWidget);
-    expect(find.text('🍗 치킨에 맥주까지 (37,100원) 절약'), findsOneWidget);
-    expect(find.text('🏠 도착지: 수원역'), findsOneWidget);
+    expect(find.text('🍗 막차 타면 37,100원 아껴요 · 치킨에 맥주까지'), findsOneWidget);
+    expect(find.text('수원역까지'), findsOneWidget);
     expect(find.text('강남역 2번 출구 방향 · 금·토 자동 방어 켜짐'), findsOneWidget);
 
     // 앱을 다시 켜도(같은 저장소, 새 컨트롤러) 도착지가 남아 있다.
@@ -197,7 +201,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('출발 상권 선택'), findsOneWidget);
-    expect(find.text('지하 매장이라 현위치를 못 찾았어요 · 역을 누르면 바로 적용됩니다'), findsOneWidget);
+    expect(
+      find.text('현재 위치를 확인하지 못했어요. 다시 시도하거나 출발역을 직접 골라 주세요.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('현위치가 다른 상권 근처면 그 상권으로 바꾸고 알려준다', (tester) async {
@@ -218,8 +225,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(harness.share.shared, [
-      '[막차각] 나 수원역 가는 막차(23:09) 타려고 강남역에서 지금 먼저 일어날게! '
-          '놓치면 택시비 38,600원이라 먼저 출발함 🏃',
+      '나 먼저 갈게!\n'
+          '수원 가는 막차가 11시 9분이라 지금 나가야 돼.\n'
+          '놓치면 택시비 3만 9천 원쯤 나와서 ㅠ\n'
+          '\n'
+          'https://sultwihaesseo.vercel.app/makchagak/?origin=gangnam&dest=suwon',
     ]);
   });
 
@@ -244,7 +254,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('시간대별 택시 할증 비교'), findsOneWidget);
-    expect(find.text('강남역 → 수원역 · 28.4km'), findsOneWidget);
+    expect(find.text('강남역에서 수원역까지 · 28.4km'), findsOneWidget);
     expect(find.text('22:00 – 23:00'), findsOneWidget);
     expect(find.text('심야 할증 20%'), findsOneWidget);
     expect(find.text('33,600원'), findsOneWidget);
@@ -282,7 +292,7 @@ void main() {
 
     await tester.tap(find.text('카톡으로 귀가 경로 공유하기'));
     await tester.pumpAndSettle();
-    expect(harness.share.shared.single, contains('택시 예상 요금은 38,600원'));
+    expect(harness.share.shared.single, contains('택시 타면 3만 9천 원쯤 나오네'));
 
     await tester.tap(find.text('택시 호출 앱 바로 열기'));
     await tester.pumpAndSettle();
@@ -307,12 +317,12 @@ void main() {
       now: DateTime(2026, 11, 13, 21, 0),
     );
 
-    expect(find.text('이 시각엔 자리에서 일어나세요 (도보 12분 소요)'), findsOneWidget);
+    expect(find.text('이 시각에 일어나면 돼요 · 도보 12분'), findsOneWidget);
     expect(find.text('1시간 58분 남음'), findsOneWidget);
 
     harness.controller.now.value = DateTime(2026, 11, 13, 22, 57);
     await tester.pumpAndSettle();
-    expect(find.text('지금 자리에서 일어나세요 (도보 12분 소요)'), findsOneWidget);
+    expect(find.text('지금 일어나야 해요 · 도보 12분'), findsOneWidget);
     expect(find.text('30초 남음'), findsOneWidget);
 
     harness.controller.now.value = DateTime(2026, 11, 13, 23, 2);
@@ -325,7 +335,7 @@ void main() {
   testWidgets('자동 방어를 지원하지 않는 환경(웹)에서는 알림 예약 문구를 띄우지 않는다', (tester) async {
     await pumpApp(tester, stored: gangnamToSuwon, supportsAlarms: false);
 
-    expect(find.text('막차 23:09 (환승 포함)'), findsOneWidget);
+    expect(find.text('막차 23:09 · 환승 포함'), findsOneWidget);
     expect(find.text('강남역 2번 출구 방향'), findsOneWidget);
     expect(find.textContaining('자동 방어 켜짐'), findsNothing);
   });

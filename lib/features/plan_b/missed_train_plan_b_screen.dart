@@ -4,7 +4,8 @@ import 'package:makcha_engine/makcha_engine.dart';
 import '../../core/formatters.dart';
 import '../../core/tokens.dart';
 import '../../core/widgets.dart';
-import '../../platform/share_service.dart';
+import '../../platform/checker_navigation.dart';
+import '../shared/share_message.dart';
 import '../../state/app_controller.dart';
 import '../../state/messages.dart';
 
@@ -19,20 +20,8 @@ class MissedTrainPlanBScreen extends StatelessWidget {
   final NightPlan plan;
   final DateTime now;
 
-  Future<void> _share(BuildContext context) async {
-    final outcome = await AppScope.of(
-      context,
-    ).share.shareText(planBMessage(plan, now));
-    if (!context.mounted) return;
-    switch (outcome) {
-      case ShareOutcome.shared:
-        break;
-      case ShareOutcome.copied:
-        showAppSnack(context, '메시지를 복사했어요. 카톡에 붙여넣어 주세요');
-      case ShareOutcome.failed:
-        showAppSnack(context, '공유를 열지 못했어요. 다시 시도해주세요');
-    }
-  }
+  Future<void> _share(BuildContext context) =>
+      shareMessage(context, planBMessage(plan, now));
 
   Future<void> _openTaxi(BuildContext context) async {
     final opened = await AppScope.of(context).share.openTaxiApp();
@@ -114,12 +103,16 @@ class MissedTrainPlanBScreen extends StatelessWidget {
                   TextSpan(
                     style: AppText.label,
                     children: [
-                      const TextSpan(text: '지금 바로 택시 탑승 시 예상 '),
+                      TextSpan(
+                        text: percent > 0
+                            ? '지금 택시를 타면 할증 $percent% 포함 '
+                            : '지금 택시를 타면 ',
+                      ),
                       TextSpan(
                         text: won(plan.taxiFareAt(now)),
                         style: AppText.figure(size: 14, color: AppColors.coral),
                       ),
-                      if (percent > 0) TextSpan(text: '\n(할증 $percent%)'),
+                      const TextSpan(text: ' 예상'),
                     ],
                   ),
                 ),
@@ -156,10 +149,31 @@ class MissedTrainPlanBScreen extends StatelessWidget {
             onPressed: () => _share(context),
           ),
           const SizedBox(height: 10),
-          SecondaryCta(
-            label: '택시 호출 앱 바로 열기',
-            onPressed: () => _openTaxi(context),
+          SizedBox(
+            width: double.infinity,
+            child: SizedBox(
+              height: 52,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.cream,
+                  side: const BorderSide(color: AppColors.textSecondary),
+                ),
+                onPressed: () => _openTaxi(context),
+                child: const Text('택시 호출 앱 바로 열기'),
+              ),
+            ),
           ),
+          if (canReturnToChecker) ...[
+            const SizedBox(height: 8),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textSecondary,
+                minimumSize: const Size(160, 44),
+              ),
+              onPressed: returnToChecker,
+              child: const Text('술취했어?로 돌아가기'),
+            ),
+          ],
         ],
       ),
     );

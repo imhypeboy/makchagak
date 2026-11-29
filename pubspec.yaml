@@ -38,6 +38,7 @@ dependencies:
   share_plus: ^13.3.1
   url_launcher: ^6.3.2
   geolocator: ^14.1.2
+  web: ^1.1.1
   makcha_engine:
     path: packages/makcha_engine
 
@@ -62,6 +63,10 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/fonts/NotoSansKR-400.ttf
+    - assets/fonts/NotoSansKR-700.ttf
+    - assets/fonts/OFL.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:

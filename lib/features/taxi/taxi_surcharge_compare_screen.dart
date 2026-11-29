@@ -77,7 +77,7 @@ class _Body extends StatelessWidget {
       ),
       children: [
         Text(
-          '${plan.origin.name} → ${plan.destination.name} · ${plan.distanceKm.toStringAsFixed(1)}km',
+          '${plan.origin.name}에서 ${plan.destination.name}까지 · ${plan.distanceKm.toStringAsFixed(1)}km',
           style: AppText.captionMuted.copyWith(
             fontFeatures: const [FontFeature.tabularFigures()],
           ),

@@ -4,7 +4,7 @@ import 'package:makcha_engine/makcha_engine.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-enum ShareOutcome { shared, copied, failed }
+enum ShareOutcome { shared, cancelled, copied, failed }
 
 /// 메신저 공유와 외부 택시 앱 호출.
 abstract class ShareService {
@@ -53,10 +53,18 @@ class PlatformShareService implements ShareService {
   @override
   Future<ShareOutcome> shareText(String text) async {
     try {
-      final result = await SharePlus.instance.share(ShareParams(text: text));
-      if (result.status != ShareResultStatus.unavailable) {
-        return ShareOutcome.shared;
-      }
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          mailToFallbackEnabled: false,
+          downloadFallbackEnabled: false,
+        ),
+      );
+      // Web resolves with unavailable after a successful navigator.share call:
+      // it cannot report the chosen destination, not whether the API opened.
+      return result.status == ShareResultStatus.dismissed
+          ? ShareOutcome.cancelled
+          : ShareOutcome.shared;
     } catch (e) {
       debugPrint('공유 시트 실패, 복사로 대체: $e');
     }

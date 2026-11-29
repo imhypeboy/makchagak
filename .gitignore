@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# 서명 키는 어느 폴더에 두어도 커밋하지 않는다.
+*.jks
+*.keystore
+key.properties
