@@ -7,6 +7,7 @@ import 'package:makchagak/core/tokens.dart';
 import 'package:makchagak/features/check/check_home_screen.dart';
 import 'package:makchagak/features/check/check_rules.dart';
 import 'package:makchagak/features/check/game_screen.dart';
+import 'package:makchagak/features/check/result_screen.dart';
 
 var routeOpened = 0;
 
@@ -53,6 +54,30 @@ void main() {
     // 초록불에도 판정이 아니라는 안내가 늘 보인다.
     expect(find.textContaining('운전해도 되는지는 알 수 없어요'), findsOneWidget);
     expect(find.byTooltip('뒤로'), findsOneWidget);
+  });
+
+  testWidgets('결과 화면의 알약 버튼은 처음 화면으로 돌아간다', (tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: CheckHomeScreen(openRoute: (_) async {}),
+      ),
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ResultScreen(
+          record: GameRecord(Game.reaction, 5, reactionMs: 400),
+          openRoute: (_) async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('처음으로 돌아가기'));
+    await tester.pumpAndSettle();
+    expect(find.text('체크 시작'), findsOneWidget);
+    expect(find.text('처음으로 돌아가기'), findsNothing);
   });
 
   testWidgets('반응 타일: 하나도 못 누르면 빨간불', (tester) async {

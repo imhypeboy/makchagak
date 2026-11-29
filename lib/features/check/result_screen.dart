@@ -31,13 +31,17 @@ class ResultScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // 스크롤해서 위의 ← 가 사라져도 엄지로 바로 돌아갈 수 있다.
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: const _HomePill(),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSpace.screen,
             8,
             AppSpace.screen,
-            24,
+            // 마지막 카드가 떠 있는 알약에 가리지 않게.
+            96,
           ),
           children: [
             // 목록의 좌우 여백만큼 당겨 다른 화면의 ← 와 같은 자리에 둔다.
@@ -71,6 +75,51 @@ class ResultScreen extends StatelessWidget {
               onPick: (game) => _play(context, game),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomePill extends StatelessWidget {
+  const _HomePill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      child: Material(
+        color: AppColors.pill,
+        elevation: 6,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            tapFeedback();
+            Navigator.of(context).maybePop();
+          },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 20, 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(
+                    color: CheckColors.route,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back,
+                    size: 20,
+                    color: AppColors.obsidian,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Text('처음으로 돌아가기', style: AppText.bodyStrong),
+              ],
+            ),
+          ),
         ),
       ),
     );
