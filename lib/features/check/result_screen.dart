@@ -164,6 +164,8 @@ class _SignalCard extends StatelessWidget {
       Signal.green => (CheckColors.green, CheckColors.greenSurface),
     };
     return Container(
+      // 번지는 빛이 카드 밖으로 나가지 않게 자른다.
+      clipBehavior: Clip.antiAlias,
       padding: const EdgeInsets.all(AppSpace.card),
       decoration: BoxDecoration(
         color: surface,
