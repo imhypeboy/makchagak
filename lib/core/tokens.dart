@@ -27,6 +27,22 @@ abstract final class AppColors {
   static const textMuted = Color(0xFF6B7280);
 }
 
+/// 게임 체크 화면의 색. 웹 체커와 같은 값을 쓴다.
+abstract final class CheckColors {
+  static const play = Color(0xFFC8F56B);
+  static const onPlay = Color(0xFF202B0E);
+  static const playSoft = Color(0xFFDCFFAB);
+  static const route = Color(0xFF75D3FF);
+  static const routeSurface = Color(0xFF1F323D);
+  static const red = Color(0xFFFFADA6);
+  static const yellow = Color(0xFFFFDA77);
+  static const green = Color(0xFFA1E8B4);
+  static const redSurface = Color(0xFF382320);
+  static const yellowSurface = Color(0xFF352B19);
+  static const greenSurface = Color(0xFF1D3428);
+  static const traceGuide = Color(0xFF35402B);
+}
+
 abstract final class AppRadius {
   static const card = 20.0;
   static const cta = 18.0;

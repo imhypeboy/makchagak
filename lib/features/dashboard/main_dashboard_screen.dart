@@ -245,24 +245,28 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 체커에 내장됐거나 앱의 체크 홈에서 들어온 경우.
+    final canGoBack = isEmbeddedChecker || Navigator.of(context).canPop();
     return SizedBox(
       height: AppSize.header,
       child: Padding(
         // 내장 화면은 다른 화면의 AppHeader처럼 뒤로 가기 아이콘과 이름을 함께 둔다.
         padding: EdgeInsets.only(
-          left: isEmbeddedChecker ? 8 : AppSpace.screen,
+          left: canGoBack ? 8 : AppSpace.screen,
           right: AppSpace.screen,
         ),
         child: Row(
           children: [
-            if (isEmbeddedChecker) ...[
-              const SizedBox(
+            if (canGoBack) ...[
+              SizedBox(
                 width: 48,
                 height: 48,
                 child: IconButton(
-                  onPressed: returnToChecker,
-                  tooltip: '술취했어?로 돌아가기',
-                  icon: Icon(Icons.arrow_back, color: AppColors.cream),
+                  onPressed: isEmbeddedChecker
+                      ? returnToChecker
+                      : () => Navigator.of(context).maybePop(),
+                  tooltip: isEmbeddedChecker ? '술취했어?로 돌아가기' : '뒤로',
+                  icon: const Icon(Icons.arrow_back, color: AppColors.cream),
                 ),
               ),
               const SizedBox(width: 4),

@@ -3,6 +3,7 @@ import 'package:makcha_engine/makcha_engine.dart';
 
 import 'core/motion.dart';
 import 'core/tokens.dart';
+import 'features/check/check_home_screen.dart';
 import 'features/dashboard/main_dashboard_screen.dart';
 import 'features/origin/origin_hub_selection_screen.dart';
 import 'features/plan_b/missed_train_plan_b_screen.dart';
@@ -10,9 +11,17 @@ import 'platform/native_bridge.dart';
 import 'state/app_controller.dart';
 
 class MakchagakApp extends StatefulWidget {
-  const MakchagakApp({super.key, required this.controller});
+  const MakchagakApp({
+    super.key,
+    required this.controller,
+    this.checkHome = false,
+  });
 
   final AppController controller;
+
+  /// 앱에서는 게임 체크 홈이 첫 화면이다. 웹의 /makchagak/은 체커가 따로 있어
+  /// 막차 화면에서 시작한다.
+  final bool checkHome;
 
   @override
   State<MakchagakApp> createState() => _MakchagakAppState();
@@ -42,6 +51,9 @@ class _MakchagakAppState extends State<MakchagakApp> {
     final navigator = _navigatorKey.currentState;
     if (navigator == null) return;
     navigator.popUntil((route) => route.isFirst);
+    if (widget.checkHome) {
+      navigator.push(AppPageRoute<void>(builder: (_) => const HomeGate()));
+    }
     switch (action) {
       case NativeAction.planB:
         widget.controller.reopenPlanB();
@@ -80,7 +92,12 @@ class _MakchagakAppState extends State<MakchagakApp> {
             ),
           ),
         ),
-        home: const HomeGate(),
+        home: widget.checkHome
+            ? CheckHomeScreen(
+                openRoute: (context) =>
+                    pushScreen<void>(context, (_) => const HomeGate()),
+              )
+            : const HomeGate(),
       ),
     );
   }

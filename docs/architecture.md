@@ -17,12 +17,12 @@
 | `lib/platform` | 위치, 공유, 네이티브 연결. 플랫폼 차이는 여기에만 둔다 |
 | `android/app/src/main/kotlin` | 정각 알람, 잠금화면 카운트다운, 재부팅 복구 |
 
-확인한 것: `flutter analyze` 통과, 앱 테스트 36개·엔진 테스트 31개 통과, debug APK 빌드 성공(min 24 / target 36).
-확인 안 한 것: 실기기 실행, 알람 동작, release 서명 빌드.
+확인한 것: `flutter analyze`, 앱·게임 테스트 52개, 엔진 테스트 31개, debug APK 빌드(min 24 / target 36).
+확인 안 한 것: 실기기·에뮬레이터 실행(에뮬레이터는 화면 프로세스 충돌로 중단), 알람 동작, 터치 반응 시간의 체감, release 서명 빌드.
 
 ## 바꿀 것
-1. **게임 이식**: `lib/features/check/`에 게임 5종, 신호등 결과, 상세 기록. 판정 규칙의 원본은 `sultwihaesseo`의 `check.mjs`와 그 테스트이고, 테스트 사례를 Dart로 옮겨 맞춘다.
-2. **홈 화면**: 홈 → 게임 → 결과 → 막차를 앱 내 화면 이동으로 연결한다.
+1. ~~게임 이식~~ **완료(2026-11-30)**: `lib/features/check/`. 판정 규칙(`check_rules.dart`)은 웹 `check.mjs`와 같은 사례로 테스트하고, 선 그리기 채점은 300개 입력에서 웹과 일치함을 확인했다. 규칙을 바꾸면 웹과 앱을 함께 고친다.
+2. ~~홈 화면~~ **완료**: 앱의 첫 화면은 `CheckHomeScreen`, 웹의 `/makchagak/`은 이전처럼 막차 화면(`MakchagakApp.checkHome`).
 3. **패키지 이름**: `com.makchagak.app`으로 확정(2026-11-29). 출시 후에는 못 바꾼다.
 4. **시간표 갱신**: 앱에 박힌 시간표·공휴일을 원격으로 갱신하는 방법을 정한다.
 5. **앱 링크**: 공유한 웹 링크가 설치된 앱으로 열리게 한다.
@@ -41,3 +41,6 @@
 3. 막차 기능만으로 비공개 테스트 시작(14일 연속)
 4. 테스트 기간에 게임 추가
 5. 개인정보처리방침, 데이터 안전, 콘텐츠 등급 작성 후 정식 출시 신청
+
+## 빌드 참고
+Android Studio의 내장 Java가 25면 Gradle 8.14가 실패한다(`What went wrong: 25.0.4`). JDK 17로 빌드한다: PowerShell에서 `$env:GRADLE_OPTS='-Dorg.gradle.java.home=C:/PROGRA~1/Java/jdk-17'; flutter build apk --debug`.

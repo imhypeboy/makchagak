@@ -1,0 +1,223 @@
+import 'package:flutter/material.dart';
+
+import '../../core/motion.dart';
+import '../../core/tokens.dart';
+import 'check_rules.dart';
+import 'check_widgets.dart';
+import 'game_screen.dart';
+
+class ResultScreen extends StatelessWidget {
+  const ResultScreen({
+    super.key,
+    required this.record,
+    required this.openRoute,
+  });
+
+  final GameRecord record;
+  final Future<void> Function(BuildContext context) openRoute;
+
+  void _play(BuildContext context, Game game) =>
+      Navigator.of(context).pushReplacement(
+        AppPageRoute<void>(
+          builder: (_) => GameScreen(
+            game: game,
+            openRoute: openRoute,
+            // 선 그리기를 다시 하면 방금 모양을 유지한다.
+            shape: record.trace?.shape ?? TraceShape.heart,
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.screen,
+            8,
+            AppSpace.screen,
+            24,
+          ),
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: const Text('처음으로', style: AppText.bodyStrong),
+              ),
+            ),
+            const SizedBox(height: 8),
+            _SignalCard(gameGuidance(record)),
+            const SizedBox(height: 12),
+            CheckButton(
+              label: '막차 확인하기',
+              kind: CheckButtonKind.route,
+              onPressed: () => openRoute(context),
+            ),
+            const SizedBox(height: 12),
+            _Record(record),
+            const SizedBox(height: 12),
+            CheckButton(
+              label: '다시 체크',
+              kind: CheckButtonKind.outline,
+              onPressed: () => _play(context, record.game),
+            ),
+            const SizedBox(height: 20),
+            const Text('다른 게임 해보기', style: AppText.sectionTitle),
+            const SizedBox(height: 12),
+            GameCardStrip(
+              games: Game.values.where((g) => g != record.game),
+              onPick: (game) => _play(context, game),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SignalCard extends StatelessWidget {
+  const _SignalCard(this.guidance);
+
+  final Guidance guidance;
+
+  @override
+  Widget build(BuildContext context) {
+    final (color, surface) = switch (guidance.signal) {
+      Signal.red => (CheckColors.red, CheckColors.redSurface),
+      Signal.yellow => (CheckColors.yellow, CheckColors.yellowSurface),
+      Signal.green => (CheckColors.green, CheckColors.greenSurface),
+    };
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.card),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Row(
+        children: [
+          // 위치와 색 이름(라벨)이 같은 뜻을 전한다.
+          ExcludeSemantics(
+            child: Column(
+              children: [
+                for (final signal in Signal.values)
+                  Container(
+                    width: 26,
+                    height: 26,
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: signal == guidance.signal ? color : Colors.black38,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  guidance.label,
+                  style: AppText.bodyStrong.copyWith(color: color),
+                ),
+                const SizedBox(height: 8),
+                Text(guidance.title, style: AppText.headline),
+                const SizedBox(height: 8),
+                Text(guidance.detail, style: AppText.label),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Record extends StatelessWidget {
+  const _Record(this.record);
+
+  final GameRecord record;
+
+  static String _number(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+
+  @override
+  Widget build(BuildContext context) {
+    final trace = record.trace;
+    final count = '${record.attempts}번 중 ${record.correct}번';
+    // 신호등을 정한 정답 수를 먼저 보여 주고, 반응 시간은 참고 값으로 아래에 둔다.
+    final rows = <(String, String)>[
+      if (trace != null) ...[
+        ('그린 모양', trace.shape.title),
+        ('끝까지 그린 정도', '${trace.coverage}%'),
+        ('선 위로 그린 정도', '${trace.accuracy}%'),
+        ('선에서 벗어난 거리', '평균 ${_number(trace.meanError)}px'),
+        ('되돌아가며 그린 구간', '${(trace.backtrackRatio * 100).round()}%'),
+      ] else
+        (
+          switch (record.game) {
+            Game.reaction => '맞힌 타일',
+            Game.inhibition => '맞게 반응한 횟수',
+            Game.word => '맞힌 색',
+            _ => '맞힌 문제',
+          },
+          count,
+        ),
+      if (record.game == Game.reaction)
+        (
+          '평균 반응 시간',
+          record.reactionMs == null
+              ? '맞힌 타일이 없어요'
+              : '${(record.reactionMs! / 1000).toStringAsFixed(2)}초',
+        ),
+    ];
+    return Material(
+      color: AppColors.slate,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        title: Text('${record.game.title} 상세 기록', style: AppText.bodyStrong),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        iconColor: AppColors.textSecondary,
+        collapsedIconColor: AppColors.textSecondary,
+        childrenPadding: const EdgeInsets.fromLTRB(
+          AppSpace.card,
+          0,
+          AppSpace.card,
+          AppSpace.card,
+        ),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (label, value) in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(child: Text(label, style: AppText.body)),
+                  Text(value, style: AppText.figure(size: 16)),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          if (record.game == Game.reaction) ...[
+            const Text(
+              '버튼 하나만 누르는 반응 검사의 평균은 0.28초예요(Human Benchmark). 이 게임은 밝아진 타일을 찾아서 누르니 보통 더 오래 걸려요. 반응 시간은 신호등 색에 쓰지 않아요.',
+              style: AppText.caption,
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text(
+            trace != null
+                ? '끝까지, 선 위로 그릴수록 초록불에 가까워요. 벗어난 거리와 되돌아간 구간은 작을수록 좋아요.'
+                : signalRuleText(record.attempts),
+            style: AppText.caption,
+          ),
+        ],
+      ),
+    );
+  }
+}

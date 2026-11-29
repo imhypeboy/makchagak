@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'platform/checker_navigation.dart';
@@ -38,6 +39,6 @@ Future<void> main() async {
     share: const PlatformShareService(),
     launchParams: params,
   )..start();
-  runApp(MakchagakApp(controller: controller));
+  runApp(MakchagakApp(controller: controller, checkHome: !kIsWeb));
   WidgetsBinding.instance.addPostFrameCallback((_) => notifyCheckerReady());
 }
