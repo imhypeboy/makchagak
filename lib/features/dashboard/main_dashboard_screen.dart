@@ -10,6 +10,7 @@ import '../shared/share_message.dart';
 import '../../state/app_controller.dart';
 import '../../state/messages.dart';
 import '../origin/origin_hub_selection_screen.dart';
+import '../shared/exact_alarm_notice.dart';
 import '../settings/destination_settings_screen.dart';
 import '../taxi/taxi_surcharge_compare_screen.dart';
 
@@ -123,6 +124,11 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
                           ),
                         ]
                       : [
+                          if (controller.defenseArmedFor(plan) &&
+                              !controller.exactAlarmAllowed) ...[
+                            const ExactAlarmCard(),
+                            const SizedBox(height: AppSpace.gap),
+                          ],
                           RiseIn(
                             animation: _intro,
                             index: 0,
@@ -147,7 +153,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
                             child: _DestinationCard(
                               plan: plan,
                               defenseLabel: controller.defenseArmedFor(plan)
-                                  ? '${daysLabel(controller.defenseDays)} 자동 방어 켜짐'
+                                  ? controller.exactAlarmAllowed
+                                        ? '${daysLabel(controller.defenseDays)} 자동 방어 켜짐'
+                                        : '알람이 늦을 수 있어요'
                                   : null,
                               onChange: _openSettings,
                             ),

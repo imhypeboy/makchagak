@@ -1,5 +1,6 @@
 package com.makchagak.app
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -19,6 +20,8 @@ class NightAlarmReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
+            // 설정에서 정확한 알람을 켜면 일반 알람으로 걸어 둔 것을 다시 건다.
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
             -> NightAlarmScheduler.rescheduleFromStorage(context)
         }
     }

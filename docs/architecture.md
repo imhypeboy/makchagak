@@ -44,3 +44,8 @@
 
 ## 빌드 참고
 Android Studio의 내장 Java가 25면 Gradle 8.14가 실패한다(`What went wrong: 25.0.4`). JDK 17로 빌드한다: PowerShell에서 `$env:GRADLE_OPTS='-Dorg.gradle.java.home=C:/PROGRA~1/Java/jdk-17'; flutter build apk --debug`.
+
+## 정확한 알람 (2026-11-30)
+Android 14부터 `SCHEDULE_EXACT_ALARM`은 기본으로 꺼져 있고, 꺼진 상태의 알람은 허용 오차가 1시간이다(에뮬레이터 `dumpsys alarm`의 `window=+1h`로 확인). 그래서 저장 직후 안내 창, 대시보드 경고, 설정 화면 상태를 보여 주고, 권한이 켜지면 다시 예약한다(`lib/features/shared/exact_alarm_notice.dart`). `USE_EXACT_ALARM`은 알람·캘린더 앱에만 허용되는 권한이라 쓰지 않는다.
+
+남은 위험: 알림 권한을 거부하면 알림이 아예 뜨지 않는데, 이 경우의 안내는 아직 없다.

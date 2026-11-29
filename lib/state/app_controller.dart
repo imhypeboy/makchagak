@@ -84,6 +84,20 @@ class AppController extends ChangeNotifier {
       now.value = clock();
     });
     unawaited(_syncNative());
+    unawaited(refreshAlarmPermission());
+  }
+
+  /// 정확한 알람이 꺼져 있으면 false. 화면이 경고를 띄우는 기준.
+  bool exactAlarmAllowed = true;
+
+  /// 설정 화면에서 돌아왔을 때도 다시 읽는다. 새로 켜졌으면 알람을 다시 건다.
+  Future<void> refreshAlarmPermission() async {
+    if (!native.supportsAlarms) return;
+    final allowed = await native.canScheduleExactAlarms();
+    if (allowed == exactAlarmAllowed) return;
+    exactAlarmAllowed = allowed;
+    notifyListeners();
+    if (allowed) await _syncNative();
   }
 
   @override
@@ -202,6 +216,7 @@ class AppController extends ChangeNotifier {
       await native.ensureNotificationPermission();
     }
     await _syncNative();
+    await refreshAlarmPermission();
   }
 
   // ── 네이티브 알람 동기화 ───────────────────────────────────────────

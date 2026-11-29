@@ -27,12 +27,14 @@ class MakchagakApp extends StatefulWidget {
   State<MakchagakApp> createState() => _MakchagakAppState();
 }
 
-class _MakchagakAppState extends State<MakchagakApp> {
+class _MakchagakAppState extends State<MakchagakApp>
+    with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final native = widget.controller.native;
     native.setActionListener(_handleNativeAction);
     native.takeLaunchAction().then((action) {
@@ -42,8 +44,16 @@ class _MakchagakAppState extends State<MakchagakApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.native.setActionListener(null);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      widget.controller.refreshAlarmPermission();
+    }
   }
 
   /// 잠금화면 알림 버튼으로 들어온 경우 해당 화면 상태로 맞춘다.

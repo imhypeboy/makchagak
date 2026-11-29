@@ -24,6 +24,9 @@ abstract class NativeBridge {
 
   Future<bool> openExactAlarmSettings() async => false;
 
+  /// 정각에 울리는 알람을 걸 수 있는지. 아니면 최대 1시간까지 늦어질 수 있다.
+  Future<bool> canScheduleExactAlarms() async => true;
+
   /// 앱을 띄운 알림 액션을 한 번만 꺼낸다.
   Future<String?> takeLaunchAction();
 
@@ -45,6 +48,9 @@ class NoopNativeBridge implements NativeBridge {
 
   @override
   Future<bool> openExactAlarmSettings() async => false;
+
+  @override
+  Future<bool> canScheduleExactAlarms() async => true;
 
   @override
   Future<String?> takeLaunchAction() async => null;
@@ -98,6 +104,16 @@ class MethodChannelNativeBridge implements NativeBridge {
           false;
     } on PlatformException {
       return false;
+    }
+  }
+
+  @override
+  Future<bool> canScheduleExactAlarms() async {
+    try {
+      return await _channel.invokeMethod<bool>('canScheduleExactAlarms') ??
+          true;
+    } on PlatformException {
+      return true;
     }
   }
 

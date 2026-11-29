@@ -7,6 +7,7 @@ import '../../core/tokens.dart';
 import '../../core/widgets.dart';
 import '../../state/app_controller.dart';
 import '../shared/station_search_sheet.dart';
+import '../shared/exact_alarm_notice.dart';
 
 /// [F-04] 도착지 및 알림 설정.
 class DestinationSettingsScreen extends StatefulWidget {
@@ -46,13 +47,22 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
     final destination = _destination;
     if (destination == null || _saving) return;
     setState(() => _saving = true);
-    await AppScope.of(context).saveSettings(
+    final controller = AppScope.of(context);
+    await controller.saveSettings(
       destination: destination,
       autoDefense: _autoDefense,
       defenseDays: _days,
       vibrateAlert: _vibrate,
     );
     if (!mounted) return;
+    // 알람을 켰는데 정확한 알람이 꺼져 있으면 그 자리에서 알려 준다.
+    if (_autoDefense &&
+        _days.isNotEmpty &&
+        controller.native.supportsAlarms &&
+        !controller.exactAlarmAllowed) {
+      await showExactAlarmDialog(context);
+      if (!mounted) return;
+    }
     Navigator.of(context).pop();
     showAppSnack(context, '설정을 저장했어요');
   }
@@ -186,21 +196,7 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
                     style: AppText.captionMuted,
                   ),
                 ),
-                if (supportsAlarms && _autoDefense)
-                  TextButton(
-                    onPressed: () async {
-                      final opened = await AppScope.of(
-                        context,
-                      ).native.openExactAlarmSettings();
-                      if (!opened && context.mounted) {
-                        showAppSnack(
-                          context,
-                          '정확한 알람 권한 상태는 Android 설정에서 확인할 수 있어요',
-                        );
-                      }
-                    },
-                    child: const Text('정확한 알람 권한 확인'),
-                  ),
+                if (supportsAlarms && _autoDefense) const ExactAlarmStatus(),
                 const SizedBox(height: 14),
                 Opacity(
                   opacity: _autoDefense ? 1 : 0.38,

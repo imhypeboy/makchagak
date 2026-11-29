@@ -132,7 +132,16 @@ class _GameCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.end,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(game.title, style: AppText.sectionTitle),
+                        // '누르기와 멈추 / 기'처럼 끊기지 않게 한 줄에 맞춘다.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            game.title,
+                            maxLines: 1,
+                            style: AppText.sectionTitle,
+                          ),
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           '${game.tag} · ${game.roundsLabel}',

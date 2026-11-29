@@ -43,6 +43,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "ensureNotificationPermission" -> result.success(ensureNotificationPermission())
                     "openExactAlarmSettings" -> result.success(openExactAlarmSettings())
+                    "canScheduleExactAlarms" -> result.success(canScheduleExactAlarms())
                     "takeLaunchAction" -> {
                         result.success(pendingAction)
                         pendingAction = null
@@ -60,6 +61,11 @@ class MainActivity : FlutterActivity() {
             NightAlarmScheduler.rescheduleFromStorage(applicationContext)
         }
     }
+
+    /** Android 12 미만은 권한 없이도 정확한 알람을 걸 수 있다. */
+    private fun canScheduleExactAlarms(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() != false
 
     private fun openExactAlarmSettings(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
