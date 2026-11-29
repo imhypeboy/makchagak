@@ -20,7 +20,8 @@ Future<void> shareMessage(BuildContext context, String text) async {
       break;
   }
   var notice = '공유창을 열 수 없어요. 메시지를 복사해 카톡에 붙여넣어 주세요.';
-  await showDialog<void>(
+  // 안내 창을 기다리지 않는다. 버튼의 '처리 중'은 공유창이 닫히면 끝난다.
+  showDialog<void>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setState) => AlertDialog(

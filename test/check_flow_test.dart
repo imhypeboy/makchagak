@@ -2,10 +2,12 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:makchagak/core/tokens.dart';
 import 'package:makchagak/features/check/check_home_screen.dart';
 import 'package:makchagak/features/check/check_rules.dart';
+import 'package:makchagak/features/check/check_widgets.dart';
 import 'package:makchagak/features/check/game_screen.dart';
 import 'package:makchagak/features/check/result_screen.dart';
 
@@ -56,6 +58,97 @@ void main() {
     expect(find.byTooltip('뒤로'), findsOneWidget);
   });
 
+  testWidgets('색깔 게임: 틀리면 고른 보기는 빨강, 정답은 초록으로 표시한다', (tester) async {
+    await openGame(tester, Game.word);
+    final word = tester.widget<Text>(find.byKey(const ValueKey('color-word')));
+    final answer = colorWords[wordInks.indexOf(word.style!.color!.toARGB32())];
+    final wrong = colorWords.firstWhere((c) => c != answer);
+    await tester.tap(find.byKey(ValueKey('choice-$wrong')));
+    await tester.pump();
+    Color? flash(String c) =>
+        tester.widget<CheckButton>(find.byKey(ValueKey('choice-$c'))).flash;
+    expect(flash(wrong), CheckColors.red);
+    expect(flash(answer), CheckColors.green);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('신호등은 0.5초마다 깜빡이고, 애니메이션 줄이기에서는 멈춘다', (tester) async {
+    usePhone(tester);
+    Widget app({required bool reduce}) => MaterialApp(
+      theme: buildAppTheme(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
+        child: child!,
+      ),
+      home: ResultScreen(
+        record: GameRecord(Game.reaction, 5, reactionMs: 400),
+        openRoute: (_) async {},
+      ),
+    );
+    double alpha() =>
+        (tester
+                    .widget<AnimatedContainer>(
+                      find.byKey(const ValueKey('lamp-green')),
+                    )
+                    .decoration!
+                as BoxDecoration)
+            .color!
+            .a;
+
+    await tester.pumpWidget(app(reduce: false));
+    expect(alpha(), 1);
+    await wait(tester, 500);
+    expect(alpha(), lessThan(.5));
+    await wait(tester, 500);
+    expect(alpha(), 1);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app(reduce: true));
+    await wait(tester, 500);
+    expect(alpha(), 1);
+  });
+
+  testWidgets('선을 그리는 동안 진동하고, 벗어나면 더 세게 울린다', (tester) async {
+    final buzzes = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') buzzes.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await openGame(tester, Game.trace);
+    await tester.tap(find.text('지그재그'));
+    await tester.pump();
+    final board = find.byKey(const ValueKey('trace-board'));
+    final origin = tester.getTopLeft(board);
+    final scale = tester.getSize(board).width / 320;
+    Offset at(double x, double y) => origin + Offset(x * scale, y * scale);
+    buzzes.clear();
+
+    final gesture = await tester.startGesture(at(35, 205));
+    // 첫 구간(35,205 → 75,155)을 따라간다.
+    for (var s = 1; s <= 10; s++) {
+      await gesture.moveTo(at(35 + 4.0 * s, 205 - 5.0 * s));
+    }
+    expect(
+      buzzes.where((b) => b == 'HapticFeedbackType.selectionClick').length,
+      greaterThan(3),
+    );
+    expect(buzzes, isNot(contains('HapticFeedbackType.heavyImpact')));
+    // 선에서 멀리 벗어난다.
+    await gesture.moveTo(at(75, 60));
+    expect(buzzes, contains('HapticFeedbackType.heavyImpact'));
+    await gesture.cancel();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('결과 화면의 알약 버튼은 처음 화면으로 돌아간다', (tester) async {
     usePhone(tester);
     await tester.pumpWidget(
@@ -98,7 +191,7 @@ void main() {
       final shown = tester.widget<Text>(number).data!;
       await wait(tester, 3300);
       await tester.tap(find.text(shown.split('').reversed.join()));
-      await tester.pump();
+      await wait(tester, 700);
     }
     await tester.pumpAndSettle();
     expect(find.text('초록불 · 게임 반응'), findsOneWidget);

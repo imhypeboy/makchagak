@@ -47,6 +47,7 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
   Future<void> _save() async {
     final destination = _destination;
     if (destination == null || _saving) return;
+    tapFeedback();
     setState(() => _saving = true);
     final controller = AppScope.of(context);
     await controller.saveSettings(
@@ -56,6 +57,7 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
       vibrateAlert: _vibrate,
     );
     if (!mounted) return;
+    setState(() => _saving = false);
     // 알람을 켰는데 정확한 알람이 꺼져 있으면 그 자리에서 알려 준다.
     if (_autoDefense &&
         _days.isNotEmpty &&
@@ -304,7 +306,8 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
       ),
       bottom: PrimaryCta(
         label: '설정 저장하기',
-        onPressed: destination == null || _saving ? null : _save,
+        busy: _saving,
+        onPressed: destination == null ? null : _save,
       ),
     );
   }

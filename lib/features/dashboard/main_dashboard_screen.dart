@@ -200,7 +200,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
                             onPressed: controller.reopenPlanB,
                           )
                         else
-                          PrimaryCta(
+                          AsyncCta(
                             icon: Icons.chat_bubble,
                             label: '카톡으로 먼저 간다고 알리기',
                             onPressed: () => _shareLeaving(plan),

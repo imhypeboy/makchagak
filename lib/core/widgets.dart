@@ -107,15 +107,19 @@ class PrimaryCta extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.busy = false,
   });
 
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
 
+  /// 처리 중: 회전 표시를 보이고 다시 누르지 못하게 한다.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null;
+    final enabled = onPressed != null || busy;
     return AnimatedOpacity(
       opacity: enabled ? 1 : 0.38,
       duration: AppMotion.durationOf(context, AppMotion.defaultEffects),
@@ -127,13 +131,24 @@ class PrimaryCta extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.cta),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: onPressed,
+            onTap: busy ? null : onPressed,
             child: SizedBox(
               height: AppSize.cta,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (icon != null) ...[
+                  if (busy) ...[
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.obsidian,
+                        semanticsLabel: '처리 중',
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ] else if (icon != null) ...[
                     Icon(icon, size: 20, color: AppColors.obsidian),
                     const SizedBox(width: 8),
                   ],
@@ -154,6 +169,46 @@ class PrimaryCta extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 누른 일이 끝날 때까지 회전 표시를 보이는 주 버튼. 짧은 진동도 준다.
+class AsyncCta extends StatefulWidget {
+  const AsyncCta({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+  });
+
+  final String label;
+  final IconData? icon;
+  final Future<void> Function() onPressed;
+
+  @override
+  State<AsyncCta> createState() => _AsyncCtaState();
+}
+
+class _AsyncCtaState extends State<AsyncCta> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    if (_busy) return;
+    tapFeedback();
+    setState(() => _busy = true);
+    try {
+      await widget.onPressed();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PrimaryCta(
+    label: widget.label,
+    icon: widget.icon,
+    busy: _busy,
+    onPressed: _run,
+  );
 }
 
 /// 다크 슬레이트 보조 버튼(52dp).

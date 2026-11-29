@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/tokens.dart';
 import 'check_rules.dart';
@@ -28,6 +29,22 @@ class TraceBoard extends StatefulWidget {
 class _TraceBoardState extends State<TraceBoard> {
   final _points = <Point<double>>[];
   int? _pointer;
+
+  /// 마지막 진동 뒤로 손가락이 움직인 거리(판 좌표).
+  double _travel = 0;
+
+  /// 분필로 긋듯 일정 거리마다 톡톡 울린다. 선을 벗어나면 더 세게 울린다.
+  void _buzz(Point<double> next) {
+    _travel += _points.last.distanceTo(next);
+    if (_travel < 12) return;
+    _travel = 0;
+    if (distanceToPath(next, widget.shape.points) <= 12) {
+      HapticFeedback.selectionClick();
+    } else {
+      HapticFeedback.heavyImpact();
+    }
+  }
+
   String _note = '시작점에 손가락을 대세요.';
 
   void _down(PointerDownEvent event, double scale) {
@@ -37,6 +54,8 @@ class _TraceBoardState extends State<TraceBoard> {
       setState(() => _note = '라임색 시작점부터 그려 주세요.');
       return;
     }
+    HapticFeedback.selectionClick();
+    _travel = 0;
     setState(() {
       _pointer = event.pointer;
       _points
@@ -89,7 +108,9 @@ class _TraceBoardState extends State<TraceBoard> {
                   onPointerDown: (e) => _down(e, scale),
                   onPointerMove: (e) {
                     if (e.pointer != _pointer) return;
-                    setState(() => _points.add(_at(e.localPosition, scale)));
+                    final next = _at(e.localPosition, scale);
+                    _buzz(next);
+                    setState(() => _points.add(next));
                   },
                   onPointerUp: (e) {
                     if (e.pointer != _pointer) return;

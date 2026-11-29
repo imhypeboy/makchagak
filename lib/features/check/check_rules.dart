@@ -249,6 +249,21 @@ class TraceResult {
   }
 }
 
+/// 점에서 중심선까지의 가장 짧은 거리. 그리는 동안의 진동 세기를 고른다.
+double distanceToPath(Point<double> p, List<Point<double>> path) {
+  var best = double.infinity;
+  for (var i = 1; i < path.length; i++) {
+    final a = path[i - 1], b = path[i];
+    final dx = b.x - a.x, dy = b.y - a.y;
+    final size = dx * dx + dy * dy;
+    final t = size == 0
+        ? 0.0
+        : (((p.x - a.x) * dx + (p.y - a.y) * dy) / size).clamp(0.0, 1.0);
+    best = min(best, p.distanceTo(Point(a.x + t * dx, a.y + t * dy)));
+  }
+  return best;
+}
+
 TraceResult evaluateTrace(List<Point<double>> points, TraceShape shape) {
   final empty = TraceResult(shape: shape);
   if (points.isEmpty ||

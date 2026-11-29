@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/motion.dart';
@@ -171,22 +173,7 @@ class _SignalCard extends StatelessWidget {
       child: Row(
         children: [
           // 위치와 색 이름(라벨)이 같은 뜻을 전한다.
-          ExcludeSemantics(
-            child: Column(
-              children: [
-                for (final signal in Signal.values)
-                  Container(
-                    width: 26,
-                    height: 26,
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: signal == guidance.signal ? color : Colors.black38,
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          ExcludeSemantics(child: _Lamps(guidance.signal, color)),
           const SizedBox(width: 18),
           Expanded(
             child: Column(
@@ -205,6 +192,63 @@ class _SignalCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 세 칸 신호등. 켜진 불이 0.5초마다 깜빡인다.
+/// 휴대폰에서 애니메이션을 줄이도록 설정했으면 켜진 채로 둔다.
+class _Lamps extends StatefulWidget {
+  const _Lamps(this.lit, this.color);
+
+  final Signal lit;
+  final Color color;
+
+  @override
+  State<_Lamps> createState() => _LampsState();
+}
+
+class _LampsState extends State<_Lamps> {
+  Timer? _timer;
+  bool _on = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _timer?.cancel();
+    _on = true;
+    if (AppMotion.reduced(context)) return;
+    _timer = Timer.periodic(
+      const Duration(milliseconds: 500),
+      (_) => setState(() => _on = !_on),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (final signal in Signal.values)
+          AnimatedContainer(
+            key: ValueKey('lamp-${signal.name}'),
+            duration: AppMotion.durationOf(context, AppMotion.fastEffects),
+            width: 26,
+            height: 26,
+            margin: const EdgeInsets.symmetric(vertical: 4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: signal != widget.lit
+                  ? Colors.black38
+                  : widget.color.withValues(alpha: _on ? 1 : .25),
+            ),
+          ),
+      ],
     );
   }
 }

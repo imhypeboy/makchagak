@@ -36,7 +36,11 @@ class CheckButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.kind = CheckButtonKind.play,
+    this.flash,
   });
+
+  /// 판정 직후의 색(맞음·틀림). 비활성 상태에서도 이 색을 보여 준다.
+  final Color? flash;
 
   final String label;
   final VoidCallback? onPressed;
@@ -63,9 +67,15 @@ class CheckButton extends StatelessWidget {
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(AppSize.cta),
-          backgroundColor: background,
-          foregroundColor: foreground,
-          side: border == null ? null : BorderSide(color: border),
+          backgroundColor: flash ?? background,
+          foregroundColor: flash == null ? foreground : AppColors.obsidian,
+          disabledBackgroundColor: flash,
+          disabledForegroundColor: flash == null ? null : AppColors.obsidian,
+          side: flash != null
+              ? BorderSide(color: flash!)
+              : border == null
+              ? null
+              : BorderSide(color: border),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.cta),
           ),

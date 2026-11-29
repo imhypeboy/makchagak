@@ -55,6 +55,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   int? _lit;
   int? _previousTile;
 
+  /// 판정이 끝난 뒤 맞음·틀림 색으로 잠깐 표시하는 칸.
+  int? _marked;
+  bool _markedRight = false;
+
+  /// 방금 고른 보기.
+  String? _picked;
+
   // 숫자·색깔
   MemoryTask? _memory;
   bool _showNumber = false;
@@ -154,6 +161,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _resume = _waitForTile;
     setState(() {
       _lit = null;
+      _marked = null;
       _message = '밝아지는 칸을 기다리세요.';
     });
     _after(Duration(milliseconds: 650 + _random.nextInt(700)), () {
@@ -167,7 +175,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _lit != target || _paused) return;
         _stopwatch.start();
-        _after(tileTimeLimit, () => _finishTile(null, '이번 신호를 놓쳤어요.'));
+        _after(tileTimeLimit, () => _finishTile(null, '이번 신호를 놓쳤어요.', target));
       });
     });
   }
@@ -176,20 +184,22 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (_lit == null || !_stopwatch.isRunning) return;
     final elapsed = _stopwatch.elapsedMicroseconds / 1000;
     if (elapsed > tileTimeLimit.inMilliseconds) {
-      _finishTile(null, '이번 신호를 놓쳤어요.');
+      _finishTile(null, '이번 신호를 놓쳤어요.', index);
     } else if (index != _lit) {
-      _finishTile(null, '다른 칸을 눌렀어요.');
+      _finishTile(null, '다른 칸을 눌렀어요.', index);
     } else {
-      _finishTile(max(1, elapsed), '맞았어요.');
+      _finishTile(max(1, elapsed), '맞았어요.', index);
     }
   }
 
-  void _finishTile(double? reaction, String message) {
+  void _finishTile(double? reaction, String message, int marked) {
     _stopwatch.stop();
     _previousTile = _lit;
     if (reaction != null) _hits.add(reaction);
     setState(() {
       _lit = null;
+      _marked = marked;
+      _markedRight = reaction != null;
       _done++;
       _message = message;
     });
@@ -204,6 +214,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       _memory = memoryTask(_random);
       _showNumber = true;
       _answered = false;
+      _picked = null;
+      _message = '';
     });
     _after(
       const Duration(milliseconds: 3200),
@@ -214,9 +226,14 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void _answerMemory(String choice) {
     if (_answered) return;
     _answered = true;
-    if (choice == _memory!.correct) _correct++;
-    _done++;
-    _done < _game.rounds ? _askMemory() : _finish();
+    final right = choice == _memory!.correct;
+    if (right) _correct++;
+    setState(() {
+      _picked = choice;
+      _done++;
+      _message = right ? '맞았어요.' : '정답은 ${_memory!.correct}이에요.';
+    });
+    _advanceAfter(const Duration(milliseconds: 600), _askMemory);
   }
 
   // ── 누르기와 멈추기 ──────────────────────────────────────────
@@ -258,6 +275,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     setState(() {
       _word = wordTask(_random);
       _answered = false;
+      _picked = null;
       _message = '';
     });
     _after(const Duration(seconds: 5), () => _answerWord(null));
@@ -269,6 +287,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final right = choice == _word!.answer;
     if (right) _correct++;
     setState(() {
+      _picked = choice;
       _done++;
       _message = right ? '맞았어요.' : '칠해진 색은 ${_word!.answer}이에요.';
     });
@@ -412,7 +431,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 child: DecoratedBox(
                   key: ValueKey(_lit == i ? 'tile-lit' : 'tile-$i'),
                   decoration: BoxDecoration(
-                    color: _lit == i ? CheckColors.play : AppColors.pill,
+                    color: _lit == i
+                        ? CheckColors.play
+                        : _marked == i
+                        ? (_markedRight ? CheckColors.green : CheckColors.red)
+                        : AppColors.pill,
                     borderRadius: BorderRadius.circular(AppRadius.chip),
                   ),
                   child: Center(
@@ -420,7 +443,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       '${i + 1}',
                       style: AppText.figure(
                         size: 32,
-                        color: _lit == i ? CheckColors.onPlay : AppColors.cream,
+                        color: _lit == i || _marked == i
+                            ? CheckColors.onPlay
+                            : AppColors.cream,
                       ),
                     ),
                   ),
@@ -433,10 +458,17 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     ],
   );
 
+  /// 답한 뒤에는 정답을 초록, 잘못 고른 보기를 빨강으로 표시한다.
+  Color? _flashFor(String choice, String answer) {
+    if (!_answered) return null;
+    if (choice == answer) return CheckColors.green;
+    return choice == _picked ? CheckColors.red : null;
+  }
+
   Widget _options(
     List<String> choices,
     ValueChanged<String> onPick, {
-    bool enabled = true,
+    required String answer,
   }) => Column(
     children: [
       for (final choice in choices)
@@ -446,7 +478,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             key: ValueKey('choice-$choice'),
             label: choice,
             kind: CheckButtonKind.outline,
-            onPressed: enabled ? () => onPick(choice) : null,
+            flash: _flashFor(choice, answer),
+            onPressed: _answered ? null : () => onPick(choice),
           ),
         ),
     ],
@@ -470,7 +503,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       children: [
         const Text('방금 본 숫자를 거꾸로 골라요.', style: AppText.body),
         const SizedBox(height: 16),
-        _options(task.choices, _answerMemory),
+        _options(task.choices, _answerMemory, answer: task.correct),
+        _cue(),
       ],
     );
   }
@@ -522,7 +556,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             ),
           ),
         ),
-        _options(colorWords, _answerWord, enabled: !_answered),
+        _options(colorWords, _answerWord, answer: task.answer),
         _cue(),
       ],
     );

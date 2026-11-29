@@ -143,7 +143,7 @@ class MissedTrainPlanBScreen extends StatelessWidget {
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PrimaryCta(
+          AsyncCta(
             icon: Icons.chat_bubble,
             label: '카톡으로 귀가 경로 공유하기',
             onPressed: () => _share(context),

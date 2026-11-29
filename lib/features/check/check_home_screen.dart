@@ -36,7 +36,10 @@ class CheckHomeScreen extends StatelessWidget {
             const SizedBox(height: 16),
             CheckButton(
               label: '체크 시작',
-              onPressed: () => _start(context, Game.reaction),
+              onPressed: () {
+                tapFeedback();
+                _start(context, Game.reaction);
+              },
             ),
             const SizedBox(height: 10),
             CheckButton(
