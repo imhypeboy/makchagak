@@ -84,10 +84,16 @@ class ExactAlarmStatus extends StatelessWidget {
                   '알람이 최대 1시간 늦을 수 있어요',
                   style: AppText.caption.copyWith(color: AppColors.coral),
                 ),
-                TextButton(
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.cream,
+                    side: const BorderSide(color: AppColors.coral),
+                    minimumSize: const Size.fromHeight(AppSize.touch),
+                  ),
                   onPressed: () => _openSettings(context),
-                  child: const Text('제시간에 울리게 켜기'),
+                  icon: const Icon(Icons.alarm, size: 18),
+                  label: const Text('제시간에 울리게 켜기'),
                 ),
               ],
             ),

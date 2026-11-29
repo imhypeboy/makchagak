@@ -90,14 +90,28 @@ class AppController extends ChangeNotifier {
   /// 정확한 알람이 꺼져 있으면 false. 화면이 경고를 띄우는 기준.
   bool exactAlarmAllowed = true;
 
+  bool notificationsAllowed = true;
+
+  /// 알람을 쓰도록 설정했는데 알림이 꺼져 있으면 알려야 한다.
+  bool get needsNotificationWarning =>
+      native.supportsAlarms &&
+      autoDefense &&
+      destination != null &&
+      defenseDays.isNotEmpty &&
+      !notificationsAllowed;
+
   /// 설정 화면에서 돌아왔을 때도 다시 읽는다. 새로 켜졌으면 알람을 다시 건다.
   Future<void> refreshAlarmPermission() async {
     if (!native.supportsAlarms) return;
-    final allowed = await native.canScheduleExactAlarms();
-    if (allowed == exactAlarmAllowed) return;
-    exactAlarmAllowed = allowed;
+    final exact = await native.canScheduleExactAlarms();
+    final notify = await native.areNotificationsEnabled();
+    if (exact == exactAlarmAllowed && notify == notificationsAllowed) return;
+    final newlyAllowed =
+        (exact && !exactAlarmAllowed) || (notify && !notificationsAllowed);
+    exactAlarmAllowed = exact;
+    notificationsAllowed = notify;
     notifyListeners();
-    if (allowed) await _syncNative();
+    if (newlyAllowed) await _syncNative();
   }
 
   @override

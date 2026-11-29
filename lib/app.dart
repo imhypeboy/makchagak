@@ -7,6 +7,7 @@ import 'features/check/check_home_screen.dart';
 import 'features/dashboard/main_dashboard_screen.dart';
 import 'features/origin/origin_hub_selection_screen.dart';
 import 'features/plan_b/missed_train_plan_b_screen.dart';
+import 'features/shared/notification_reminder.dart';
 import 'platform/native_bridge.dart';
 import 'state/app_controller.dart';
 
@@ -150,21 +151,26 @@ class HomeGate extends StatelessWidget {
             plan.phaseAt(now) == PlanPhase.missed &&
             !controller.planBDismissed(plan);
         // 화면이 통째로 바뀌는 순간이라 갑자기 튀지 않게 이어준다.
-        return AnimatedSwitcher(
-          duration: AppMotion.durationOf(context, AppMotion.defaultSpatial),
-          reverseDuration: AppMotion.durationOf(context, AppMotion.fastEffects),
-          transitionBuilder: _gateTransition,
-          child: showPlanB
-              ? MissedTrainPlanBScreen(
-                  key: const ValueKey('plan-b'),
-                  plan: plan,
-                  now: now,
-                )
-              : MainDashboardScreen(
-                  key: const ValueKey('dashboard'),
-                  plan: plan,
-                  now: now,
-                ),
+        return NotificationReminder(
+          child: AnimatedSwitcher(
+            duration: AppMotion.durationOf(context, AppMotion.defaultSpatial),
+            reverseDuration: AppMotion.durationOf(
+              context,
+              AppMotion.fastEffects,
+            ),
+            transitionBuilder: _gateTransition,
+            child: showPlanB
+                ? MissedTrainPlanBScreen(
+                    key: const ValueKey('plan-b'),
+                    plan: plan,
+                    now: now,
+                  )
+                : MainDashboardScreen(
+                    key: const ValueKey('dashboard'),
+                    plan: plan,
+                    now: now,
+                  ),
+          ),
         );
       },
     );

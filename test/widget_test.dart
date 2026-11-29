@@ -35,6 +35,18 @@ class FakeNative implements NativeBridge {
   @override
   Future<bool> canScheduleExactAlarms() async => exactAllowed;
 
+  bool notificationsOn = true;
+  var notificationSettingsOpened = 0;
+
+  @override
+  Future<bool> areNotificationsEnabled() async => notificationsOn;
+
+  @override
+  Future<bool> openNotificationSettings() async {
+    notificationSettingsOpened++;
+    return true;
+  }
+
   @override
   Future<String?> takeLaunchAction() async => launchAction;
 

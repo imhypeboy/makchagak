@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -44,6 +45,10 @@ class MainActivity : FlutterActivity() {
                     "ensureNotificationPermission" -> result.success(ensureNotificationPermission())
                     "openExactAlarmSettings" -> result.success(openExactAlarmSettings())
                     "canScheduleExactAlarms" -> result.success(canScheduleExactAlarms())
+                    "areNotificationsEnabled" -> result.success(
+                        NotificationManagerCompat.from(this).areNotificationsEnabled(),
+                    )
+                    "openNotificationSettings" -> result.success(openNotificationSettings())
                     "takeLaunchAction" -> {
                         result.success(pendingAction)
                         pendingAction = null
@@ -60,6 +65,23 @@ class MainActivity : FlutterActivity() {
             returningFromAlarmSettings = false
             NightAlarmScheduler.rescheduleFromStorage(applicationContext)
         }
+    }
+
+    private fun openNotificationSettings(): Boolean = try {
+        // 앱 알림 설정 화면은 Android 8부터 있다. 그 전에는 앱 정보 화면을 연다.
+        val settings = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        } else {
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null),
+            )
+        }
+        startActivity(settings)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
     }
 
     /** Android 12 미만은 권한 없이도 정확한 알람을 걸 수 있다. */

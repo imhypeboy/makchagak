@@ -47,4 +47,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('딱 하나만 켜 주세요'), findsNothing);
   });
+
+  const message = '알림을 켜주세요. 꺼져 있으면 막차 알람이 오지 않아요.';
+
+  testWidgets('알림이 꺼져 있으면 스낵바로 알리고 설정으로 보낸다', (tester) async {
+    final harness = await pumpApp(tester, stored: armed);
+    harness.native.notificationsOn = false;
+    await harness.controller.refreshAlarmPermission();
+    await tester.pumpAndSettle();
+    expect(find.text(message), findsOneWidget);
+
+    await tester.tap(find.text('켜기'));
+    await tester.pumpAndSettle();
+    expect(harness.native.notificationSettingsOpened, 1);
+  });
+
+  testWidgets('알림을 켜고 돌아오면 스낵바를 거둔다', (tester) async {
+    final harness = await pumpApp(tester, stored: armed);
+    harness.native.notificationsOn = false;
+    await harness.controller.refreshAlarmPermission();
+    await tester.pumpAndSettle();
+
+    harness.native.notificationsOn = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text(message), findsNothing);
+  });
+
+  testWidgets('도착지를 정하기 전에는 알림을 재촉하지 않는다', (tester) async {
+    final harness = await pumpApp(tester);
+    harness.native.notificationsOn = false;
+    await harness.controller.refreshAlarmPermission();
+    await tester.pumpAndSettle();
+    expect(find.text(message), findsNothing);
+  });
 }

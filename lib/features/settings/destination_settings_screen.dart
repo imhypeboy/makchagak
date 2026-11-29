@@ -8,6 +8,7 @@ import '../../core/widgets.dart';
 import '../../state/app_controller.dart';
 import '../shared/station_search_sheet.dart';
 import '../shared/exact_alarm_notice.dart';
+import '../shared/notification_reminder.dart';
 
 /// [F-04] 도착지 및 알림 설정.
 class DestinationSettingsScreen extends StatefulWidget {
@@ -62,6 +63,12 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
         !controller.exactAlarmAllowed) {
       await showExactAlarmDialog(context);
       if (!mounted) return;
+    }
+    if (controller.needsNotificationWarning) {
+      // 알림이 꺼진 채라면 '저장했어요'보다 이 안내가 먼저다.
+      showNotificationSnack(context);
+      Navigator.of(context).pop();
+      return;
     }
     Navigator.of(context).pop();
     showAppSnack(context, '설정을 저장했어요');
