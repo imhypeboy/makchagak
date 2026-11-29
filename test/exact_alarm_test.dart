@@ -48,7 +48,7 @@ void main() {
     expect(find.text('딱 하나만 켜 주세요'), findsNothing);
   });
 
-  const message = '알림을 켜주세요';
+  const message = '알림을 켜 주세요';
 
   testWidgets('알림이 꺼져 있으면 스낵바로 알리고 설정으로 보낸다', (tester) async {
     final harness = await pumpApp(tester, stored: armed);

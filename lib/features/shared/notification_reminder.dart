@@ -29,7 +29,8 @@ void showNotificationSnack(BuildContext context) {
         elevation: 6,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: BorderSide(color: AppColors.coral.withValues(alpha: .5)),
+          // 테두리는 옅게. 경고색은 아이콘 하나에만 쓴다.
+          side: BorderSide(color: AppColors.cream.withValues(alpha: .1)),
         ),
         content: Row(
           children: [
@@ -44,19 +45,23 @@ void showNotificationSnack(BuildContext context) {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('알림을 켜주세요', style: AppText.bodyStrong),
+                  Text('알림을 켜 주세요', style: AppText.bodyStrong),
                   SizedBox(height: 2),
                   Text('꺼져 있으면 막차 알람이 안 와요', style: AppText.caption),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.cream,
                 foregroundColor: AppColors.obsidian,
                 minimumSize: const Size(64, AppSize.touch),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
+                // 안쪽 라운드 = 바깥 라운드 - 여백(12).
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.card - 12),
+                ),
               ),
               onPressed: () {
                 messenger.hideCurrentSnackBar();
