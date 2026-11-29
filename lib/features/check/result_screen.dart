@@ -40,15 +40,15 @@ class ResultScreen extends StatelessWidget {
             24,
           ),
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                child: const Text('처음으로', style: AppText.bodyStrong),
-              ),
+            // 목록의 좌우 여백만큼 당겨 다른 화면의 ← 와 같은 자리에 둔다.
+            Transform.translate(
+              offset: const Offset(8 - AppSpace.screen, 0),
+              child: const BackHeader(left: 0),
             ),
             const SizedBox(height: 8),
             _SignalCard(gameGuidance(record)),
+            const SizedBox(height: 12),
+            const _NotAVerdict(),
             const SizedBox(height: 12),
             CheckButton(
               label: '막차 확인하기',
@@ -73,6 +73,30 @@ class ResultScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 초록불이 "운전해도 된다"로 읽히지 않게, 모든 결과에 늘 보여 준다.
+class _NotAVerdict extends StatelessWidget {
+  const _NotAVerdict();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.info_outline, size: 18, color: AppColors.textSecondary),
+        SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            '게임 반응만 본 기록이에요.
+운전해도 되는지는 알 수 없어요.
+술을 마셨다면 운전하지 마세요.',
+            style: AppText.label,
+          ),
+        ),
+      ],
     );
   }
 }

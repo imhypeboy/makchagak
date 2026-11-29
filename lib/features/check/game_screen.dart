@@ -292,16 +292,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       body: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8, right: 12),
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  child: const Text('처음으로', style: AppText.bodyStrong),
-                ),
-              ),
-            ),
+            const BackHeader(),
             Expanded(
               child: SingleChildScrollView(
                 // 선을 그리는 손가락을 스크롤이 가로채지 않게 한다.

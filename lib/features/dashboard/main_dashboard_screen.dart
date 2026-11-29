@@ -154,7 +154,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen>
                               plan: plan,
                               defenseLabel: controller.defenseArmedFor(plan)
                                   ? controller.exactAlarmAllowed
-                                        ? '${daysLabel(controller.defenseDays)} 자동 방어 켜짐'
+                                        ? '${daysLabel(controller.defenseDays)} 막차 알람 켜짐'
                                         : '알람이 늦을 수 있어요'
                                   : null,
                               onChange: _openSettings,

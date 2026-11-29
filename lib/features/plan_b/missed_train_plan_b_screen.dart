@@ -157,6 +157,9 @@ class MissedTrainPlanBScreen extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.cream,
                   side: const BorderSide(color: AppColors.textSecondary),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.cta),
+                  ),
                 ),
                 onPressed: () => _openTaxi(context),
                 child: const Text('택시 호출 앱 바로 열기'),

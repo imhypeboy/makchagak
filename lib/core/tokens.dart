@@ -24,7 +24,7 @@ abstract final class AppColors {
   static const emerald = Color(0xFF10B981);
 
   static const textSecondary = Color(0xFF9CA3AF);
-  static const textMuted = Color(0xFF6B7280);
+  static const textMuted = Color(0xFF888F9D);
 }
 
 /// 게임 체크 화면의 색. 웹 체커와 같은 값을 쓴다.

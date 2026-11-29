@@ -172,7 +172,7 @@ void main() {
     expect(find.text('38,600원'), findsOneWidget);
     expect(find.text('🍗 막차 타면 37,100원 아껴요 · 치킨에 맥주까지'), findsOneWidget);
     expect(find.text('수원역까지'), findsOneWidget);
-    expect(find.text('강남역 2번 출구 방향 · 금·토 자동 방어 켜짐'), findsOneWidget);
+    expect(find.text('강남역 2번 출구 방향 · 금·토 막차 알람 켜짐'), findsOneWidget);
 
     // 앱을 다시 켜도(같은 저장소, 새 컨트롤러) 도착지가 남아 있다.
     final prefs = await SharedPreferences.getInstance();
@@ -199,7 +199,7 @@ void main() {
     await tester.tap(find.text('강남역'));
     await tester.pumpAndSettle();
     expect(find.text('출발 상권 선택'), findsOneWidget);
-    expect(find.text('역을 누르면 바로 적용됩니다'), findsOneWidget);
+    expect(find.text('역을 누르면 바로 적용돼요'), findsOneWidget);
     expect(find.text('2호선 · 공항철도 · 경의중앙선'), findsOneWidget);
 
     await tester.tap(find.text('홍대입구역'));
@@ -353,12 +353,12 @@ void main() {
     expect(find.text('출발 8분 전'), findsOneWidget);
   });
 
-  testWidgets('자동 방어를 지원하지 않는 환경(웹)에서는 알림 예약 문구를 띄우지 않는다', (tester) async {
+  testWidgets('막차 알람을 지원하지 않는 환경(웹)에서는 알림 예약 문구를 띄우지 않는다', (tester) async {
     await pumpApp(tester, stored: gangnamToSuwon, supportsAlarms: false);
 
     expect(find.text('막차 23:09 · 환승 포함'), findsOneWidget);
     expect(find.text('강남역 2번 출구 방향'), findsOneWidget);
-    expect(find.textContaining('자동 방어 켜짐'), findsNothing);
+    expect(find.textContaining('막차 알람 켜짐'), findsNothing);
   });
 
   testWidgets('출발역과 도착지가 같으면 계산 대신 안내를 보여준다', (tester) async {
@@ -371,7 +371,7 @@ void main() {
     expect(find.text('도착지 다시 정하기'), findsOneWidget);
   });
 
-  group('잠금화면 자동 방어 예약', () {
+  group('잠금화면 막차 알람 예약', () {
     testWidgets('예상 막차 경로는 추정임을 표시하고 알람을 예약하지 않는다', (tester) async {
       final harness = await pumpApp(
         tester,
@@ -380,7 +380,7 @@ void main() {
       );
       expect(find.textContaining('예상 막차'), findsOneWidget);
       expect(find.text('이 경로는 막차 알림을 예약할 수 없어요'), findsOneWidget);
-      expect(find.textContaining('자동 방어 켜짐'), findsNothing);
+      expect(find.textContaining('막차 알람 켜짐'), findsNothing);
       expect(harness.controller.buildSchedule(fridayNight), isEmpty);
     });
 

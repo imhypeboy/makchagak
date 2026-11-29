@@ -50,6 +50,9 @@ void main() {
     await tester.tap(find.text('반응 타일 상세 기록'));
     await tester.pumpAndSettle();
     expect(find.text('5번 중 5번'), findsOneWidget);
+    // 초록불에도 판정이 아니라는 안내가 늘 보인다.
+    expect(find.textContaining('운전해도 되는지는 알 수 없어요'), findsOneWidget);
+    expect(find.byTooltip('뒤로'), findsOneWidget);
   });
 
   testWidgets('반응 타일: 하나도 못 누르면 빨간불', (tester) async {

@@ -75,9 +75,9 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
   }
 
   String get _scheduleStatus {
-    if (!_autoDefense) return '자동 방어가 꺼져 있어요';
+    if (!_autoDefense) return '막차 알람이 꺼져 있어요';
     if (_days.isEmpty) return '요일을 하나 이상 골라주세요';
-    return '${daysLabel(_days, long: true)} 자동 실행';
+    return '${daysLabel(_days, long: true)} 밤에 알려드려요';
   }
 
   @override
@@ -167,10 +167,7 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  '막차 및 환승 노선 계산 시 기준 도착지로 사용됩니다',
-                  style: AppText.captionMuted,
-                ),
+                const Text('이 역까지 가는 막차를 계산해요', style: AppText.captionMuted),
               ],
             ),
           ),
@@ -183,11 +180,11 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
                 Row(
                   children: [
                     const Expanded(
-                      child: Text('자동 방어 요일', style: AppText.sectionTitle),
+                      child: Text('막차 알람 요일', style: AppText.sectionTitle),
                     ),
                     AppSwitch(
                       value: _autoDefense,
-                      semanticLabel: '자동 방어',
+                      semanticLabel: '막차 알람',
                       onChanged: (value) =>
                           setState(() => _autoDefense = value),
                     ),
@@ -198,7 +195,7 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
                   padding: const EdgeInsets.only(right: 6),
                   child: Text(
                     supportsAlarms
-                        ? '공식 시간표가 있는 경로의 잠금화면 카운트다운이 설정한 요일 밤에 켜집니다'
+                        ? '고른 요일 밤에 잠금화면에서 남은 시간을 보여드려요. 공식 시간표가 있는 경로만 돼요'
                         : '공식 시간표가 있는 경로의 잠금화면 카운트다운은 Android 앱에서 동작해요',
                     style: AppText.captionMuted,
                   ),
@@ -280,7 +277,7 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
                 const Padding(
                   padding: EdgeInsets.only(right: 6),
                   child: Text(
-                    '주머니 속에서도 놓치지 않도록 강력한 진동 알림을 함께 발송합니다',
+                    '주머니에 있어도 알 수 있게 진동으로 알려드려요',
                     style: AppText.captionMuted,
                   ),
                 ),
@@ -289,7 +286,7 @@ class _DestinationSettingsScreenState extends State<DestinationSettingsScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        '일어날 시각 10분 전 초긴급 진동 알림',
+                        '일어날 시각 10분 전 진동 알림',
                         style: AppText.bodyStrong.copyWith(fontSize: 14),
                       ),
                     ),

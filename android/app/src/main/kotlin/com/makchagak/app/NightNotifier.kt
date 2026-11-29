@@ -154,7 +154,7 @@ object NightNotifier {
                 "막차 카운트다운",
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "22:30부터 잠금화면에 일어날 시각까지 남은 시간을 보여줍니다"
+                description = "22:30부터 잠금화면에 일어날 시각까지 남은 시간을 보여드려요"
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
             },
         )
@@ -164,7 +164,7 @@ object NightNotifier {
                 "기상 임박 알림",
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "일어날 시각이 가까워지면 진동과 함께 알립니다"
+                description = "일어날 시각이 가까워지면 진동으로 알려드려요"
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
                 enableVibration(true)
                 vibrationPattern = VIBRATION

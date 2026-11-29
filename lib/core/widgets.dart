@@ -92,7 +92,8 @@ class StatusBadge extends StatelessWidget {
         maxLines: 1,
         style: AppText.badge.copyWith(
           fontSize: compact ? 11 : 12.5,
-          color: urgent ? Colors.white : AppColors.cream,
+          // 코랄 위 흰 글자는 대비가 2.8:1이라 어두운 글자를 쓴다.
+          color: urgent ? AppColors.obsidian : AppColors.cream,
         ),
       ),
     );

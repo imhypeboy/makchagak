@@ -3,6 +3,31 @@ import 'package:flutter/material.dart';
 import '../../core/tokens.dart';
 import 'check_rules.dart';
 
+/// 막차 화면의 ScreenHeader와 같은 자리·모양의 뒤로 가기.
+class BackHeader extends StatelessWidget {
+  const BackHeader({super.key, this.left = 8});
+
+  final double left;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: AppSize.header,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: EdgeInsets.only(left: left),
+          child: IconButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            tooltip: '뒤로',
+            icon: const Icon(Icons.arrow_back, color: AppColors.cream),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 enum CheckButtonKind { play, route, outline }
 
 class CheckButton extends StatelessWidget {
@@ -42,7 +67,7 @@ class CheckButton extends StatelessWidget {
           foregroundColor: foreground,
           side: border == null ? null : BorderSide(color: border),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.control),
+            borderRadius: BorderRadius.circular(AppRadius.cta),
           ),
           textStyle: const TextStyle(
             fontFamily: 'NotoSansKR',

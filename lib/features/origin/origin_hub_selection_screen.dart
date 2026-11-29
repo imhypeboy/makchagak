@@ -88,7 +88,7 @@ class _OriginHubSelectionScreenState extends State<OriginHubSelectionScreen> {
                   child: Text(
                     widget.locationMissed
                         ? locationIssueMessage(controller.lastLocationIssue)
-                        : '역을 누르면 바로 적용됩니다',
+                        : '역을 누르면 바로 적용돼요',
                     style: AppText.caption,
                   ),
                 ),
