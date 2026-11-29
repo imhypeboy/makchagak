@@ -85,15 +85,9 @@ void main() {
         openRoute: (_) async {},
       ),
     );
-    double alpha() =>
-        (tester
-                    .widget<AnimatedContainer>(
-                      find.byKey(const ValueKey('lamp-green')),
-                    )
-                    .decoration!
-                as BoxDecoration)
-            .color!
-            .a;
+    double alpha() => tester
+        .widget<AnimatedOpacity>(find.byKey(const ValueKey('lamp-green')))
+        .opacity;
 
     await tester.pumpWidget(app(reduce: false));
     expect(alpha(), 1);
