@@ -187,8 +187,15 @@ ThemeData buildAppTheme() {
     ),
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: AppColors.pill,
-      contentTextStyle: TextStyle(color: AppColors.cream, fontSize: 14),
+      contentTextStyle: TextStyle(
+        fontFamily: 'NotoSansKR',
+        color: AppColors.cream,
+        fontSize: 14,
+      ),
       behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.control)),
+      ),
     ),
   );
 }

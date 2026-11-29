@@ -3,19 +3,68 @@ import 'package:flutter/material.dart';
 import '../../core/tokens.dart';
 import '../../state/app_controller.dart';
 
+/// 막차 화면의 하단 버튼(주 버튼 + 보조 버튼)을 가리지 않는 바닥 여백.
+const _aboveBottomActions = 148.0;
+
 /// 알림이 꺼져 있다는 스낵바. 누르면 이 앱의 알림 설정을 연다.
+///
+/// SnackBarAction을 쓰면 Flutter가 스낵바를 계속 남겨 두므로(persist),
+/// 버튼을 내용 안에 두고 잠시 뒤 사라지게 한다.
 void showNotificationSnack(BuildContext context) {
   final native = AppScope.of(context).native;
-  ScaffoldMessenger.of(context)
+  final messenger = ScaffoldMessenger.of(context);
+  messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: const Text('알림을 켜주세요. 꺼져 있으면 막차 알람이 오지 않아요.'),
-        duration: const Duration(seconds: 8),
-        action: SnackBarAction(
-          label: '켜기',
-          textColor: CheckColors.play,
-          onPressed: () => native.openNotificationSettings(),
+        duration: const Duration(seconds: 6),
+        margin: const EdgeInsets.fromLTRB(
+          AppSpace.screen,
+          0,
+          AppSpace.screen,
+          _aboveBottomActions,
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        backgroundColor: AppColors.pill,
+        elevation: 6,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          side: BorderSide(color: AppColors.coral.withValues(alpha: .5)),
+        ),
+        content: Row(
+          children: [
+            const Icon(
+              Icons.notifications_off_rounded,
+              color: AppColors.coral,
+              size: 22,
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('알림을 켜주세요', style: AppText.bodyStrong),
+                  SizedBox(height: 2),
+                  Text('꺼져 있으면 막차 알람이 안 와요', style: AppText.caption),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.cream,
+                foregroundColor: AppColors.obsidian,
+                minimumSize: const Size(64, AppSize.touch),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              onPressed: () {
+                messenger.hideCurrentSnackBar();
+                native.openNotificationSettings();
+              },
+              child: const Text('켜기'),
+            ),
+          ],
         ),
       ),
     );

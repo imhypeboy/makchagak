@@ -48,7 +48,7 @@ void main() {
     expect(find.text('딱 하나만 켜 주세요'), findsNothing);
   });
 
-  const message = '알림을 켜주세요. 꺼져 있으면 막차 알람이 오지 않아요.';
+  const message = '알림을 켜주세요';
 
   testWidgets('알림이 꺼져 있으면 스낵바로 알리고 설정으로 보낸다', (tester) async {
     final harness = await pumpApp(tester, stored: armed);
@@ -79,6 +79,28 @@ void main() {
     final harness = await pumpApp(tester);
     harness.native.notificationsOn = false;
     await harness.controller.refreshAlarmPermission();
+    await tester.pumpAndSettle();
+    expect(find.text(message), findsNothing);
+  });
+
+  testWidgets('스낵바는 하단 버튼을 가리지 않고 저절로 사라진다', (tester) async {
+    final harness = await pumpApp(tester, stored: armed);
+    harness.native.notificationsOn = false;
+    await harness.controller.refreshAlarmPermission();
+    await tester.pumpAndSettle();
+
+    final bar = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(SnackBar),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    final cta = tester.getRect(find.text('카톡으로 먼저 간다고 알리기'));
+    expect(bar.bottom, lessThan(cta.top));
+
+    await tester.pump(const Duration(seconds: 7));
     await tester.pumpAndSettle();
     expect(find.text(message), findsNothing);
   });
