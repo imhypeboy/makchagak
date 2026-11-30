@@ -1,130 +1,157 @@
+<img src="store/play-icon-512.png" width="96" alt="막차각 아이콘">
+
 # 막차각
 
-금·토요일 심야 술자리에서 **자리에서 일어나야 할 마지노선**과 **막차를 놓쳤을 때의 택시 할증 손실액**을 알려주는 심야 귀가 의사결정 앱.
+술자리가 길어지는 밤, **자리에서 일어날 시각**을 알려주고 **놓치면 나올 택시비**를 미리 보여주는 앱입니다.
 
-- 기획·기능 명세: [`code_artifact (2).md`](<code_artifact (2).md>)
-- 프런트엔드 작업 원칙: [`FE숙지사항.md`](FE숙지사항.md)
-- UI 기준: Google Stitch "Core UI Design Specification" 5개 화면
+Google Play 출시 준비 중 · `com.makchagak.app` · 1.0.0+1 · Flutter 3.38.5 · Android 중심(웹 빌드 지원)
 
-## 구성
+## 할 수 있는 것
 
-| 경로 | 역할 |
-| --- | --- |
-| `packages/makcha_engine` | 순수 Dart 계산 엔진. 막차 시각, 기상 마지노선, 요금 비교, 할증 구간, 플랜 B 대안을 산출한다. 앱과 서버가 공유한다. |
-| `server` | 엔진을 HTTP JSON으로 노출하는 경량 API 서버 (`/v1/plan`, `/v1/hubs`, `/v1/stations`). |
-| `lib` | Flutter 앱 (Android · Web 공용 UI). |
-| `android/app/src/main/kotlin` | 22:30 정각 알람과 잠금화면 실시간 카운트다운 (Kotlin). |
+**막차**
+- 출발 상권과 도착역으로 일어날 시각과 막차 시각 계산(역까지 걷는 시간 포함)
+- 고른 요일 밤(기본 금·토) 잠금화면 카운트다운과 일어날 시각 알림
+- 막차 요금과 심야 택시 예상 요금 비교, 시간대별 할증
+- 막차를 놓친 뒤의 플랜 B(택시비, 대중교통 길찾기)
+- 친구에게 보낼 안내 문구와 경로 링크 공유
 
-### 화면
+**짧은 게임 체크**
+- 반응 타일, 숫자 거꾸로, 누르기와 멈추기, 색깔에 집중, 선 따라 그리기
+- 결과는 신호등으로 표시
 
-| 명세 | 화면 | 파일 |
-| --- | --- | --- |
-| F-01 | 메인 대시보드 | `lib/features/dashboard/main_dashboard_screen.dart` |
-| F-02 | 출발 상권 선택 | `lib/features/origin/origin_hub_selection_screen.dart` |
-| F-03 | 시간대별 택시 할증 비교 | `lib/features/taxi/taxi_surcharge_compare_screen.dart` |
-| F-04 | 도착지 및 알림 설정 | `lib/features/settings/destination_settings_screen.dart` |
-| F-05 | 심야 귀가 플랜 B | `lib/features/plan_b/missed_train_plan_b_screen.dart` |
-| F-06 | 잠금화면 알림 상태 머신 | `android/.../NightAlarmScheduler.kt`, `NightNotifier.kt`, `NightAlarmReceiver.kt` |
+> 게임 결과는 게임을 한 기록일 뿐입니다. 술이 깼는지, 운전해도 되는지는 판정하지 않습니다.
 
-디자인 토큰(색·라운드·간격·타이포)은 `lib/core/tokens.dart`, 공통 위젯은 `lib/core/widgets.dart`에 있다.
+회원가입이 없고, release 빌드에는 인터넷 접속 권한이 없습니다. 위치는 새로고침을 누를 때만 대략 위치를 한 번 확인합니다.
 
-### 모션
+## 구조
 
-`lib/core/motion.dart`에 Material Design 3 **표준(standard)** 모션 스킴의 스프링 6종을 토큰으로 둔다. 공간 스프링(위치·크기)은 감쇠비 0.9, 효과 스프링(투명도·색)은 임계 감쇠라 눈에 보이는 튕김이 없다.
-
-| 토큰 | 강성 / 감쇠비 | 시간 | 쓰는 곳 |
-| --- | --- | --- | --- |
-| `fastSpatial` | 1400 / 0.9 | 205ms | 눌림 축소, 토글 썸 |
-| `defaultSpatial` | 700 / 0.9 | 290ms | 화면 전환, 값 교체, 대시보드 ↔ 플랜 B |
-| `slowSpatial` | 300 / 0.9 | 443ms | 대시보드 카드 진입, 바텀시트 |
-| `fastEffects` | 3800 / 1 | 150ms | 나가는 화면 페이드 |
-| `defaultEffects` | 1600 / 1 | 231ms | 배지·토글·요일 버튼 색, 페이드 |
-| `slowEffects` | 800 / 1 | 326ms | (예비) |
-
-- 대시보드 카드 3장은 앱을 켠 뒤 한 번만 80ms 간격으로 올라온다.
-- 초 단위로 바뀌는 카운트다운 숫자에는 모션을 걸지 않는다. 단계가 바뀔 때(여유 → 임박 → 이동 → 종료)만 안내 문구·시각·배지 색이 전환된다.
-- OS의 "동작 줄이기"가 켜져 있으면 모든 모션 시간이 0이 된다.
-
-### 잠금화면 자동 방어가 동작하는 방식
-
-1. 설정을 저장하거나 출발 상권을 바꾸면 Flutter가 앞으로 7일 중 선택한 요일의 밤 계획을 계산해 Kotlin으로 넘긴다 (`AppController.buildSchedule`).
-2. Kotlin은 계획을 저장하고 상태가 바뀌는 시각마다 `AlarmManager.setExactAndAllowWhileIdle` 알람을 건다. 정확한 알람 권한이 없으면 일반 알람으로 대체한다.
-3. 알람이 울리면 Flutter 엔진 없이 `NotificationCompat`으로 알림을 그린다. 초 단위 카운트다운은 `setUsesChronometer` + `setChronometerCountDown`으로 OS가 직접 표시한다.
-4. 재부팅·시각 변경 뒤에는 저장된 계획으로 알람을 복구한다.
-
-위치는 사용자가 새로고침을 눌렀을 때만 대략 위치를 1회 조회한다. 백그라운드 위치 권한은 쓰지 않는다.
+| 경로 | 내용 |
+|---|---|
+| `lib/features/check` | 첫 실행 화면, 게임 홈, 게임 5종, 결과 |
+| `lib/features/{dashboard,origin,taxi,settings,plan_b}` | 막차 화면 F-01~F-05 |
+| `lib/features/shared` | 권한 안내, 공유 문구, 역 검색 |
+| `lib/core` | 디자인 토큰, 모션 토큰, 공통 위젯, 포맷터 |
+| `lib/state` | 앱 상태, 알람 일정, 안내 문구 |
+| `lib/platform` | 위치·공유·네이티브 연결. 플랫폼 차이는 여기에만 둡니다 |
+| `android/app/src/main/kotlin` | 알람, 잠금화면 알림, 재부팅 복구(F-06) |
+| `packages/makcha_engine` | 막차·요금 계산(순수 Dart) |
+| `server` | 엔진을 HTTP로 여는 API(`/v1/hubs`, `/v1/stations`, `/v1/plan`). 앱은 쓰지 않습니다 |
 
 ## 실행
 
-```
+```powershell
 flutter pub get
-flutter run -d chrome          # 웹
-flutter run                    # 연결된 Android 기기
 ```
 
-API 서버:
-
-```
-cd server
-dart pub get
-dart run bin/server.dart       # http://localhost:8080
+```powershell
+flutter run
 ```
 
-```
-GET /v1/plan?origin=gangnam&destination=suwon&now=2026-11-13T22:43
-```
-
-### 특정 시각으로 확인하기
-
-웹에서는 주소에 값을 붙여 시각과 경로를 지정할 수 있다. 공유 링크로도 쓸 수 있다.
-
-```
-http://localhost:8123/?now=2026-11-13T22:43&origin=gangnam&dest=suwon   # 기상 임박 (F-01)
-http://localhost:8123/?now=2026-11-14T00:18&origin=gangnam&dest=suwon   # 막차 종료 (F-05)
+```powershell
+flutter run -d chrome
 ```
 
-기기에서는 `flutter run --dart-define=DEMO_NOW=2026-11-13T22:43`.
+처음 설치한 Android 앱은 안내 화면 → 게임 홈 순서로 열립니다. 웹 빌드는 막차 화면부터 열립니다.
+
+### 원하는 시각으로 확인하기
+
+```powershell
+flutter run --dart-define=DEMO_NOW=2026-11-13T22:43
+```
+
+웹에서는 주소에 값을 붙입니다.
+
+```
+?now=2026-11-13T22:43&origin=gangnam&dest=suwon   # 일어날 시각 임박
+?now=2026-11-14T00:18&origin=gangnam&dest=suwon   # 막차 종료
+```
 
 ## 검증
 
-```
+```powershell
 flutter analyze
-flutter test
-cd packages/makcha_engine && dart test
-cd server && dart test
-flutter build web --release
-flutter build apk --debug
 ```
 
-같은 검사가 `.github/workflows/ci.yml`에서 push·PR마다 돈다(Android 빌드 제외).
+```powershell
+flutter test
+```
 
-> Windows에서 프로젝트 폴더 경로에 한글 등 비ASCII 문자가 있으면 `flutter build apk`와 `flutter build web --release`가 실패한다(AGP 경로 검사, Flutter 셰이더 컴파일러 `impellerc`). 영문 경로에 클론해서 빌드한다. `flutter run -d chrome`(디버그)과 테스트·분석은 영향이 없다.
+```powershell
+cd packages/makcha_engine; dart test
+```
 
-## 데이터에 대해 (출시 전 교체 필요)
+```powershell
+cd server; dart test
+```
 
-지금은 실시간 시간표·요금 API 없이 **시드 데이터와 추정식**으로 계산한다.
+[CI](.github/workflows/ci.yml)가 `main` push와 PR마다 분석, 테스트, 웹 빌드를 돌립니다. Android 빌드는 포함하지 않습니다.
 
-- 막차는 [서울교통공사 2026-09-01 운행시각표](https://www.data.go.kr/data/15098251/fileData.do)의 평일·토요일·일요일/공휴일 열차에서 해당 목적지에 도달하는 가장 늦은 출발편으로 계산한다. 환승에 5분을 확보하고, 자정 이후 운행은 출발 영업일에 포함한다.
-- 공식 시간표는 서울 도시철도 1~9호선의 공개 운행편을 포함한다. 시간표로 연결을 확인할 수 없는 경로는 예상 막차를 표시하며, 해당 시각으로 잠금화면 알람을 예약하지 않는다. 임시 운행 변경은 반영되지 않는다.
-- 시간표 갱신 시 `packages/makcha_engine`에서 `python tool/import_metro_timetable.py <공식 CSV 경로>`를 실행한다. 공휴일 데이터는 2026~2027년을 포함한다.
-- **강남역 → 수원역**의 거리 28.4km와 지하철 1,500원은 기획서 예시값이다. 플랜 B는 현재 시각의 택시 예상 요금을 보여주고 심야버스·첫차 확인은 카카오맵 대중교통 길찾기로 연결한다.
-- **택시비는 서울 중형택시 실제 요금 체계**(2023-02-01 시행, [서울시 공고](https://news.seoul.go.kr/traffic/archives/1659))로 계산한다.
-  - 기본요금 1.6km: 주간 4,800원 / 22~23시·02~04시 5,800원 / 23~02시 6,700원
-  - 거리요금 131m당: 주간 100원 / 20% 구간 120원 / 40% 구간 140원
-  - 시계외 할증 20%: 서울에서 출발해 경기·인천으로 나가는 구간에 더한다. 서울 밖 구간의 비율은 서울을 시청 중심 반경 14km 원으로 보고 추정한다.
-  - 정체 때 붙는 시간요금(30초당 100원)과 실제 주행 경로는 반영하지 못한다. 거리는 직선거리 × 1.1이다. 그래서 실제 미터 요금보다 조금 낮게 나올 수 있다.
-  - 강남 → 수원 40% 구간은 38,600원으로 계산된다.
-  - 요금 확인: `cd packages/makcha_engine && dart run tool/print_fares.dart gangnam suwon 2026-11-14T00:18`
-- 역 검색은 서울시 행정경계 안의 지하철·전철역과 기존 수도권 주요 역을 지원한다. 추가 역의 역명·노선·좌표는 [서울시 교통정책지원시스템(TAIMS) 지하철역 역사마스터](https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=36)를 사용했다. 기존 역 좌표와 대표 출구·도보 시간은 시드 데이터다.
+## 빌드
 
-## 사람 확인 대기
+### Android
 
-에뮬레이터·실기기 없이 만든 부분이라 실제 기기에서 확인이 필요하다.
+Android Studio 내장 Java가 25면 Gradle이 실패합니다(`What went wrong: 25.0.4`). JDK 17을 지정합니다.
 
-- [ ] 금·토 22:30에 잠금화면 알림이 켜지고 카운트다운이 초 단위로 줄어드는지
-- [ ] 상태 전환(여유 → 임박 → 이동 → 막차 종료)과 알림 버튼 동작
-- [ ] Android 13+ 알림 권한, Android 12+ 정확한 알람 권한이 없을 때의 동작
-- [ ] 재부팅 후 알람 복구
-- [ ] 카카오톡 공유 시트, 카카오 T / 우버 실행 (`kakaot://`, `uber://`)
-- [ ] 현위치 갱신: 지상에서 상권 자동 전환, 지하에서 상권 선택 화면으로 넘어가는지
-- [ ] 노치·하단 바 안전 영역, 뒤로가기, 백그라운드 복귀
+```powershell
+$env:GRADLE_OPTS='-Dorg.gradle.java.home=C:/PROGRA~1/Java/jdk-17'; flutter build apk --debug
+```
+
+release 서명은 `android/key.properties`가 있을 때만 적용됩니다(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). 키와 이 파일은 커밋하지 않습니다.
+
+### 웹 번들
+
+[sultwihaesseo.vercel.app/makchagak](https://sultwihaesseo.vercel.app/makchagak/)에 올리는 번들입니다. 빌드 결과를 `sultwihaesseo` 저장소에 따로 넣어야 반영됩니다.
+
+```powershell
+flutter build web --release --base-href /makchagak/ --no-web-resources-cdn
+```
+
+> 프로젝트 경로에 한글 같은 비ASCII 문자가 있으면 APK와 웹 release 빌드가 실패합니다. 영문 경로에 클론하세요.
+
+## 알람이 동작하는 방식
+
+1. 설정을 저장하면 앞으로 7일 중 고른 요일의 계획을 Kotlin에 넘깁니다(`AppController.buildSchedule`).
+2. 기본 22:30부터 잠금화면 카운트다운을 시작합니다. 일어날 시각이 이르면 더 앞당깁니다.
+3. 상태가 바뀌는 시각마다 `AlarmManager` 알람을 겁니다. Flutter 엔진 없이 알림을 그립니다.
+4. 재부팅이나 시각 변경 뒤에는 저장된 계획으로 복구합니다.
+
+**권한**: Android 14부터 '알람 및 리마인더'(`SCHEDULE_EXACT_ALARM`)가 기본으로 꺼져 있고, 꺼져 있으면 알람이 최대 1시간 늦어질 수 있습니다. 앱이 안내 창과 경고를 보여 주고, 허용하면 다시 예약합니다. 알림이 꺼져 있으면 스낵바로 알려 줍니다.
+
+## 데이터와 한계
+
+**막차 시각**
+- [서울교통공사 운행시각표](https://www.data.go.kr/data/15098251/fileData.do)(2026-09-01 기준), 1~9호선의 공개 운행편. 환승에 5분을 둡니다.
+- 시간표로 확인할 수 없는 경로는 '예상'으로 표시하고 알람을 예약하지 않습니다.
+- 임시 변경, 지연, 사고는 반영하지 않습니다. 공휴일은 2026~2027년분입니다.
+- 시간표는 앱에 들어 있어, 바꾸려면 앱을 업데이트해야 합니다.
+
+```powershell
+cd packages/makcha_engine; python tool/import_metro_timetable.py <공식 CSV 경로>
+```
+
+**택시비** (예상치)
+- [서울 중형택시 요금](https://news.seoul.go.kr/traffic/archives/1659)(2023-02-01 시행). 기본 1.6km 4,800원, 심야 5,800원(22~23시·02~04시) 또는 6,700원(23~02시), 거리 131m당 100·120·140원.
+- 시계외 할증 20%는 서울을 시청 중심 반경 14km 원으로 보고 추정합니다.
+- 거리는 직선거리 × 1.1이고 정체 시간요금은 빠져 있어, 실제보다 낮게 나올 수 있습니다.
+
+```powershell
+cd packages/makcha_engine; dart run tool/print_fares.dart gangnam suwon 2026-11-14T00:18
+```
+
+**역 정보**
+- 서울의 지하철·전철역과 주요 수도권 역을 지원합니다. 추가 역은 [TAIMS 역사마스터](https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=36)를 썼고, 기존 좌표·출구·도보 시간과 강남→수원 거리 28.4km, 지하철 1,500원은 시드 값입니다.
+
+## 출시 전에 남은 것
+
+- 실기기 확인: 정각에 잠금화면 알람이 울리는지, 상태 전환, 재부팅 복구, 진동, 공유·지도 앱 연결
+- 개인정보처리방침 게시와 앱 안 링크
+- 서명 키 생성, App Bundle, 개발자 계정과 비공개 테스트
+- 스토어 그래픽 이미지와 스크린샷
+
+전체 목록은 [출시 체크리스트](docs/store/release-checklist.md)에 있습니다.
+
+## 문서
+
+- [구조와 결정 기록](docs/architecture.md)
+- [스토어 등록 정보 초안](docs/store/listing.md) · [개인정보처리방침 초안](docs/store/privacy-policy.md) · [출시 체크리스트](docs/store/release-checklist.md)
+- [초기 기획·기능 명세](<code_artifact (2).md>) · [프런트엔드 작업 원칙](FE숙지사항.md) · [작업 지침](CLAUDE.md)
