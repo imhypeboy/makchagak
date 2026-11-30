@@ -4,6 +4,7 @@ import 'package:makcha_engine/makcha_engine.dart';
 import 'core/motion.dart';
 import 'core/tokens.dart';
 import 'features/check/check_home_screen.dart';
+import 'features/check/intro_screen.dart';
 import 'features/dashboard/main_dashboard_screen.dart';
 import 'features/origin/origin_hub_selection_screen.dart';
 import 'features/plan_b/missed_train_plan_b_screen.dart';
@@ -104,12 +105,39 @@ class _MakchagakAppState extends State<MakchagakApp>
           ),
         ),
         home: widget.checkHome
-            ? CheckHomeScreen(
-                openRoute: (context) =>
-                    pushScreen<void>(context, (_) => const HomeGate()),
-              )
+            ? _FirstRun(controller: widget.controller)
             : const HomeGate(),
       ),
+    );
+  }
+}
+
+/// 처음 한 번은 안내 화면, 그 뒤로는 게임 체크 홈.
+class _FirstRun extends StatefulWidget {
+  const _FirstRun({required this.controller});
+
+  final AppController controller;
+
+  @override
+  State<_FirstRun> createState() => _FirstRunState();
+}
+
+class _FirstRunState extends State<_FirstRun> {
+  late bool _seen = widget.controller.introSeen;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_seen) {
+      return IntroScreen(
+        onStart: () {
+          widget.controller.markIntroSeen();
+          setState(() => _seen = true);
+        },
+      );
+    }
+    return CheckHomeScreen(
+      openRoute: (context) =>
+          pushScreen<void>(context, (_) => const HomeGate()),
     );
   }
 }

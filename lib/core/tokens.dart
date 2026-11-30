@@ -41,6 +41,9 @@ abstract final class CheckColors {
   static const yellowSurface = Color(0xFF352B19);
   static const greenSurface = Color(0xFF1D3428);
   static const traceGuide = Color(0xFF35402B);
+
+  /// 앱 아이콘·시작 화면의 밤하늘 남색.
+  static const night = Color(0xFF040C32);
 }
 
 abstract final class AppRadius {

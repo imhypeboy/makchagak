@@ -79,6 +79,11 @@ class AppController extends ChangeNotifier {
   }
 
   /// 초 단위 갱신과 네이티브 알람 동기화를 시작한다.
+  /// 첫 실행 안내를 본 적이 있는지.
+  bool get introSeen => prefs.getBool('introSeen') ?? false;
+
+  Future<void> markIntroSeen() => prefs.setBool('introSeen', true);
+
   void start() {
     _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
       now.value = clock();
