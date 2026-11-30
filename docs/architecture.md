@@ -42,6 +42,17 @@
 4. 테스트 기간에 게임 추가
 5. 개인정보처리방침, 데이터 안전, 콘텐츠 등급 작성 후 정식 출시 신청
 
+## 시간표 갱신
+1. [공공데이터포털](https://www.data.go.kr/data/15098251/fileData.do)에서 서울교통공사 운행시각표 CSV를 받는다.
+2. `packages/makcha_engine/tool/import_metro_timetable.py`의 `SOURCE_DATE`를 새 기준일로 바꾼다. 스토어 설명처럼 기준일을 적은 문서도 함께 고친다.
+3. `packages/makcha_engine`에서 실행한다. `lib/src/metro_timetable_data.dart`를 덮어쓴다.
+
+```
+python tool/import_metro_timetable.py <CSV 경로>
+```
+
+4. `dart test`로 확인한다. 앱에 들어 있는 데이터라 앱을 업데이트해야 반영된다.
+
 ## 빌드 참고
 Android Studio의 내장 Java가 25면 Gradle 8.14가 실패한다(`What went wrong: 25.0.4`). JDK 17로 빌드한다: PowerShell에서 `$env:GRADLE_OPTS='-Dorg.gradle.java.home=C:/PROGRA~1/Java/jdk-17'; flutter build apk --debug`.
 
