@@ -84,8 +84,8 @@ object NightNotifier {
                 .addAction(0, "출구 방향 보기", exitDirections(context, night))
 
             Night.STATE_MISSED -> builder
-                .setContentTitle("막차 운행 종료 · 지금 택시비 ${night.taxiFareLabel}")
-                .setContentText("심야버스 환승 대안 보기")
+                .setContentTitle("막차 끊김 · 택시 ${night.taxiFareLabel}")
+                .setContentText("플랜 B에서 다른 방법을 확인해요")
                 .setContentIntent(openApp(context, MainActivity.ACTION_PLAN_B))
                 .setAutoCancel(true)
                 .setTimeoutAfter((night.endAt - System.currentTimeMillis()).coerceAtLeast(1000L))
